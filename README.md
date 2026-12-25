@@ -2,6 +2,10 @@
 
 ![DDXF on a phone: preset name, filter knobs and the keyboard](docs/screenshot.png)
 
+On a tablet, all knobs are on one screen:
+
+![DDXF on a tablet: filter, filter envelope and amp envelope knobs above the keyboard](docs/screenshot-tablet.png)
+
 A polyphonic virtual analog synthesizer for Android phones and tablets, with the warm, brassy
 sound of the Oberheim synths of the early 1980s and more than 600 presets.
 
