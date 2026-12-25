@@ -1,4 +1,4 @@
-package dev.duddex.obxf
+package com.duddex.obxf
 
 import android.app.Activity
 import android.app.AlertDialog

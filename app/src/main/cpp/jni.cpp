@@ -15,7 +15,7 @@ Synth &synth()
 }
 } // namespace
 
-#define NATIVE(type, name) extern "C" JNIEXPORT type JNICALL Java_dev_duddex_obxf_NativeSynth_##name
+#define NATIVE(type, name) extern "C" JNIEXPORT type JNICALL Java_com_duddex_obxf_NativeSynth_##name
 
 NATIVE(jboolean, start)(JNIEnv *, jobject) { return synth().start(); }
 NATIVE(void, stop)(JNIEnv *, jobject) { synth().stop(); }

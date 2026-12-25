@@ -1,4 +1,4 @@
-package dev.duddex.obxf
+package com.duddex.obxf
 
 /** The OB-Xf engine and its Oboe stream. Safe to call from any thread. */
 object NativeSynth {

@@ -1,4 +1,4 @@
-package dev.duddex.obxf
+package com.duddex.obxf
 
 import android.content.Context
 import android.content.SharedPreferences
