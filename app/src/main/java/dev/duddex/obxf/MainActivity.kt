@@ -1,6 +1,8 @@
 package dev.duddex.obxf
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.SharedPreferences
 import android.os.Bundle
 import android.util.Log
 import android.view.Gravity
@@ -17,49 +19,62 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 
-/** A test bench for the engine: pick a patch, play it, watch the load and latency. */
+/** Pick a preset, play it by touch or MIDI, watch the load and latency. */
 class MainActivity : Activity() {
+    private class Category(val name: String, val presets: List<String>)
+
+    private lateinit var settings: SharedPreferences
+    private lateinit var categories: List<Category>
+    private lateinit var categoryPicker: Spinner
+    private lateinit var presetPicker: Spinner
     private lateinit var keyboard: KeyboardView
     private lateinit var status: TextView
     private lateinit var midi: MidiInput
 
+    private var category = -1
+    private var preset = -1
+
     private val refreshStatus = object : Runnable {
         override fun run() {
-            val text = NativeSynth.status()
+            val text = NativeSynth.status() + "\n" + midiStatus()
             status.text = text
             // adb shell setprop log.tag.OB-Xf DEBUG
             if (Log.isLoggable("OB-Xf", Log.DEBUG)) Log.d("OB-Xf", text.replace('\n', ' '))
-            status.postDelayed(this, 500)
+            status.postDelayed(this, 250)
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        midi = MidiInput(this)
+        settings = getPreferences(MODE_PRIVATE)
+        midi = MidiInput(this, settings, ::onProgramChange)
         keyboard = KeyboardView(this)
         status = TextView(this)
+        categoryPicker = Spinner(this)
+        presetPicker = Spinner(this)
 
-        val patches = Spinner(this)
-        val categories = Spinner(this)
-        val names = assets.list(PATCHES).orEmpty().sorted()
+        categories = assets.list(PATCHES).orEmpty().sorted().map { name ->
+            Category(name, assets.list("$PATCHES/$name").orEmpty()
+                .filter { it.endsWith(EXTENSION) }.map { it.removeSuffix(EXTENSION) }.sorted())
+        }.filter { it.presets.isNotEmpty() }
 
-        categories.adapter = adapterOf(names)
-        categories.onSelect { category ->
-            val files = assets.list("$PATCHES/${names[category]}").orEmpty()
-                .filter { it.endsWith(".fxp") }.sorted()
-            patches.adapter = adapterOf(files.map { it.removeSuffix(".fxp") })
-            patches.onSelect { load("$PATCHES/${names[category]}/${files[it]}") }
-        }
+        categoryPicker.adapter = adapterOf(categories.map { it.name })
+        restorePreset()
+
+        // these also report selections made in code, by which time nothing is left to change
+        categoryPicker.onSelect { if (it != category) select(it, 0) }
+        presetPicker.onSelect { if (it != preset) select(category, it) }
 
         val controls = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(categories, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            addView(patches, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1.4f))
+            addView(categoryPicker, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(presetPicker, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1.4f))
             addView(CheckBox(context).apply {
                 text = "HQ"
                 setOnCheckedChangeListener { _, on -> NativeSynth.setHighQuality(on) }
             })
+            addView(button("MIDI") { chooseMidiDevices() })
             addView(button("Oct −") { keyboard.octave-- })
             addView(button("Oct +") { keyboard.octave++ })
             addView(button("Panic") {
@@ -94,9 +109,57 @@ class MainActivity : Activity() {
         super.onStop()
     }
 
-    private fun load(path: String) {
-        val file = assets.open(path).use { it.readBytes() }
-        if (!NativeSynth.loadPatch(file)) toast("Can't load $path")
+    private fun select(newCategory: Int, newPreset: Int) {
+        if (newCategory != category) {
+            category = newCategory
+            categoryPicker.setSelection(newCategory)
+            presetPicker.adapter = adapterOf(categories[newCategory].presets)
+        }
+        preset = newPreset
+        presetPicker.setSelection(newPreset)
+
+        val categoryName = categories[newCategory].name
+        val presetName = categories[newCategory].presets[newPreset]
+        val file = assets.open("$PATCHES/$categoryName/$presetName$EXTENSION").use { it.readBytes() }
+        if (!NativeSynth.loadPatch(file)) toast("Can't load $presetName")
+        if (Log.isLoggable("OB-Xf", Log.DEBUG)) Log.d("OB-Xf", "Preset $categoryName/$presetName")
+        settings.edit().putString("category", categoryName).putString("preset", presetName).apply()
+    }
+
+    private fun restorePreset() {
+        val savedCategory = categories.indexOfFirst { it.name == settings.getString("category", null) }
+            .coerceAtLeast(0)
+        val savedPreset = categories[savedCategory].presets
+            .indexOf(settings.getString("preset", null)).coerceAtLeast(0)
+        select(savedCategory, savedPreset)
+    }
+
+    /** Bank 0 is the category on screen, the banks from 1 are the categories in order. */
+    private fun onProgramChange(bank: Int, program: Int) {
+        val target = if (bank == 0) category else bank - 1
+        val presets = categories.getOrNull(target)?.presets ?: return
+        if (program in presets.indices) select(target, program)
+    }
+
+    private fun midiStatus(): String {
+        val names = midi.connectedNames
+        if (names.isEmpty()) return "MIDI: no device connected"
+        val message = midi.latestMessage()?.let { "   $it" }.orEmpty()
+        return "MIDI: ${names.joinToString()}$message"
+    }
+
+    private fun chooseMidiDevices() {
+        val sources = midi.sources
+        val dialog = AlertDialog.Builder(this).setTitle("Play from").setPositiveButton("Done", null)
+        if (sources.isEmpty()) {
+            dialog.setMessage("No MIDI devices found. Connect one by USB and it will play right away.")
+        } else {
+            dialog.setMultiChoiceItems(
+                sources.map { it.name }.toTypedArray(),
+                sources.map { it.enabled }.toBooleanArray()
+            ) { _, index, on -> midi.setEnabled(sources[index].info, on) }
+        }
+        dialog.show()
     }
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
@@ -120,5 +183,6 @@ class MainActivity : Activity() {
 
     private companion object {
         const val PATCHES = "Patches"
+        const val EXTENSION = ".fxp"
     }
 }

@@ -14,6 +14,17 @@ It's an early version: you can play the presets, but not edit them yet.
 
 This is an independent project, not made or endorsed by the Surge Synth Team or Oberheim.
 
+## MIDI
+
+USB MIDI devices play as soon as they are connected. Devices offered by other apps have to be
+switched on under **MIDI** first. The app listens on all channels to notes, pitch bend, mod wheel
+(CC 1), sustain (CC 64), all sound off and all notes off (CC 120 and 123).
+
+Program change picks a preset from the category on screen, or from another one after a bank
+select (CC 0 or CC 32):
+
+1 Atmospheres, 2 Basses, 3 Bells, 4 Brass, 5 Drums, 6 FX, 7 General MIDI, 8 Guitars, 9 Keys, 10 Leads, 11 Mallets, 12 Organs, 13 Pads, 14 Percussion, 15 Plucks, 16 Soundscapes, 17 Strings, 18 Voices, 19 Winds. Bank 0 is the category on screen.
+
 ## Getting the source
 
 OB-Xf is a submodule in `external/OB-Xf`, unmodified. It has submodules of its own, and the
@@ -47,7 +58,7 @@ build at another OB-Xf checkout.
 
 ## Not done yet
 
-Parameter editing, saving patches, MPE, MIDI learn, MTS-ESP tuning. Tempo is fixed at 120 BPM.
+Parameter editing, saving patches, Bluetooth MIDI pairing, MPE, MIDI learn, MTS-ESP tuning. Tempo is fixed at 120 BPM.
 
 ## Licence
 

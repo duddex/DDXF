@@ -261,9 +261,11 @@ void Synth::handleMidi(int status, int data1, int data2)
             data2 >= 64 ? engine.sustainOn() : engine.sustainOff();
             break;
         case 120:
+            engine.sustainOff();
             engine.allSoundOff();
             break;
         case 123:
+            engine.sustainOff();
             engine.allNotesOff();
             break;
         }

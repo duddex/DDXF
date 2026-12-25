@@ -40,7 +40,7 @@ android {
         }
     }
 
-    sourceSets["main"].assets.srcDir("$obxfDir/assets/installer/Surge Synth Team/OB-Xf")
+    sourceSets["main"].assets.directories += "$obxfDir/assets/installer/Surge Synth Team/OB-Xf"
 
     // the desktop themes are 35 MB and unused here
     androidResources { ignoreAssetsPattern = "!<dir>Themes" }
@@ -60,4 +60,5 @@ android {
 
 dependencies {
     implementation("com.google.oboe:oboe:1.11.2")
+    testImplementation("junit:junit:4.13.2")
 }
