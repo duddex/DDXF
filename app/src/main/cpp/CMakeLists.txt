@@ -27,7 +27,7 @@ endfunction()
 extract(src/parameter/ParameterCoordinator.h "namespace obxf\n{" "} // namespace obxf\n" HandlerMap.inc "}")
 extract(src/parameter/SynthParam.h "#ifndef OBXF_SRC_PARAMETER_SYNTHPARAM_H" "struct ObxfParameterFloat" SynthParam.h "#endif")
 
-add_library(engine STATIC PatchFile.cpp SoundControls.cpp XmlReader.cpp ${OBXF_DIR}/libs/MTS-ESP/Client/libMTSClient.cpp)
+add_library(engine STATIC PatchFile.cpp FilterType.cpp SoundControls.cpp XmlReader.cpp ${OBXF_DIR}/libs/MTS-ESP/Client/libMTSClient.cpp)
 target_include_directories(engine PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
     shim # stands in for the few JUCE helpers the engine headers use

@@ -202,6 +202,7 @@ std::optional<std::array<float, Patch::SliderCount>> Synth::loadPatch(const void
     }
 
     const auto sliders = patch->sliders;
+    auto type = patch->filterType.text();
 
     if (!send({Event::LoadPatch, 0, 0, 0, patch.get()}))
     {
@@ -209,6 +210,7 @@ std::optional<std::array<float, Patch::SliderCount>> Synth::loadPatch(const void
     }
 
     patch.release(); // the audio thread sends it back through retired
+    filterTypeText = std::move(type);
     return sliders;
 }
 

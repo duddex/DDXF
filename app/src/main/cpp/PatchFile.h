@@ -10,6 +10,7 @@
 // the generated copy, ahead of anything that would find OB-Xf's own
 #include "SynthParam.h"
 
+#include "FilterType.h"
 #include "SynthEngine.h"
 
 using Handler = std::function<void(SynthEngine &, float)>;
@@ -37,6 +38,7 @@ struct Patch
 
     std::vector<std::pair<const Handler *, float>> values;
     std::array<float, SliderCount> sliders{};
+    FilterType filterType;
     int unisonVoices{1}; // the engine keeps this to itself
     VoiceMatrix matrix;
 

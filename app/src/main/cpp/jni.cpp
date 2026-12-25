@@ -57,6 +57,11 @@ NATIVE(jfloatArray, loadPatch)(JNIEnv *env, jobject, jbyteArray file)
     return result;
 }
 
+NATIVE(jstring, filterType)(JNIEnv *env, jobject)
+{
+    return env->NewStringUTF(synth().filterType().c_str());
+}
+
 NATIVE(jstring, status)(JNIEnv *env, jobject)
 {
     const auto s = synth().stats();

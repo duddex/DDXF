@@ -119,6 +119,29 @@ std::unique_ptr<Patch> decodePatch(const void *data, size_t size)
             patch->unisonVoices = std::min(1 + static_cast<int>(value * MAX_VOICES), MAX_VOICES);
         }
 
+        namespace ID = SynthParam::ID;
+
+        if (handler->first == ID::Filter4PoleMode)
+        {
+            patch->filterType.fourPole = value >= 0.5f;
+        }
+        else if (handler->first == ID::Filter2PoleBPBlend)
+        {
+            patch->filterType.bandPass = value >= 0.5f;
+        }
+        else if (handler->first == ID::Filter4PoleXpander)
+        {
+            patch->filterType.xpander = value >= 0.5f;
+        }
+        else if (handler->first == ID::FilterMode)
+        {
+            patch->filterType.mode = value;
+        }
+        else if (handler->first == ID::FilterXpanderMode)
+        {
+            patch->filterType.xpanderMode = value;
+        }
+
         for (int slider = 0; slider < Patch::SliderCount; ++slider)
         {
             if (handler->first == Patch::sliderID(slider))

@@ -42,6 +42,8 @@ class Synth : public oboe::AudioStreamDataCallback, public oboe::AudioStreamErro
     void midi(int status, int data1, int data2);
     // gives the patch's slider values, or nothing if it can't be loaded
     std::optional<std::array<float, Patch::SliderCount>> loadPatch(const void *data, size_t size);
+    // of the last patch loaded; for the thread that loads them
+    const std::string &filterType() const { return filterTypeText; }
     void setSlider(int slider, float value);
     void setWheelToFilter(bool on);
     void setHighQuality(bool on);
@@ -92,6 +94,8 @@ class Synth : public oboe::AudioStreamDataCallback, public oboe::AudioStreamErro
     // written before the stream starts, then left to the audio thread
     cpu_set_t fastCores{};
     bool threadReady{false};
+
+    std::string filterTypeText;
 
     // audio thread only
     SoundControls controls;

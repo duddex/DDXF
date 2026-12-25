@@ -13,6 +13,9 @@ object NativeSynth {
     /** Takes the contents of an OB-Xf .fxp file, gives its slider values or null if it's no good. */
     external fun loadPatch(file: ByteArray): FloatArray?
 
+    /** What kind of filter the loaded patch uses, such as "Low-pass 24 dB". */
+    external fun filterType(): String
+
     /** Sliders are numbered as in Patch::Slider; values go from 0 to [sliderMax]. */
     external fun setSlider(slider: Int, value: Float)
     external fun sliderMax(slider: Int): Float

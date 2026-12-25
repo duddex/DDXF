@@ -7,7 +7,10 @@ import android.content.SharedPreferences
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
 import android.text.TextUtils
+import android.text.style.RelativeSizeSpan
 import android.util.Log
 import android.view.Gravity
 import android.view.View
@@ -26,6 +29,7 @@ class MainActivity : Activity() {
     private lateinit var categoryName: TextView
     private lateinit var presetName: TextView
     private lateinit var knobs: List<Knob>
+    private lateinit var filterTitle: TextView
     private lateinit var keyboard: KeyboardView
     private lateinit var midiButton: Chip
     private lateinit var status: TextView
@@ -171,8 +175,16 @@ class MainActivity : Activity() {
                 addView(filterEnvelope, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
                 addView(ampEnvelope, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { topMargin = dp(8) })
             }
+            filterTitle = label("", 16f, Style.TEXT)
+            val titledFilter = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = filter.background
+                filter.background = null
+                addView(filterTitle, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) })
+                addView(filter, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            }
             return LinearLayout(this).apply {
-                addView(filter, LinearLayout.LayoutParams(0, MATCH_PARENT, 3f))
+                addView(titledFilter, LinearLayout.LayoutParams(0, MATCH_PARENT, 3f))
                 addView(envelopes, LinearLayout.LayoutParams(0, MATCH_PARENT, 4f).apply { marginStart = dp(8) })
             }
         }
@@ -186,6 +198,8 @@ class MainActivity : Activity() {
         }
         pages += Chip(this, "Filter") { choose(false) }
         pages += Chip(this, "Amp") { choose(true) }
+        pages.forEach { it.setPadding(dp(4), 0, dp(4), 0) }
+        filterTitle = pages[0]
         choose(false)
 
         val tabs = LinearLayout(this).apply {
@@ -194,7 +208,7 @@ class MainActivity : Activity() {
             addView(pages[1], LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { topMargin = dp(8) })
         }
         return LinearLayout(this).apply {
-            addView(tabs, LinearLayout.LayoutParams(dp(64), MATCH_PARENT))
+            addView(tabs, LinearLayout.LayoutParams(dp(96), MATCH_PARENT))
             addView(filter, LinearLayout.LayoutParams(0, MATCH_PARENT, 3f).apply { marginStart = dp(8) })
             addView(filterEnvelope, LinearLayout.LayoutParams(0, MATCH_PARENT, 4f).apply { marginStart = dp(8) })
             addView(ampEnvelope, LinearLayout.LayoutParams(0, MATCH_PARENT, 7f).apply { marginStart = dp(8) })
@@ -281,9 +295,19 @@ class MainActivity : Activity() {
         val file = assets.open("$PATCHES/$group/$name$EXTENSION").use { it.readBytes() }
         val values = NativeSynth.loadPatch(file)
         if (values == null) toast("Can't load $name")
-        else knobs.forEachIndexed { index, knob -> knob.show(values[index]) }
+        else {
+            knobs.forEachIndexed { index, knob -> knob.show(values[index]) }
+            showFilterType()
+        }
         if (Log.isLoggable("DDXF", Log.DEBUG)) Log.d("DDXF", "Preset $group/$name")
         settings.edit().putString("category", group).putString("preset", name).apply()
+    }
+
+    private fun showFilterType() {
+        val title = "Filter\n"
+        filterTitle.text = SpannableString(title + NativeSynth.filterType()).apply {
+            setSpan(RelativeSizeSpan(0.85f), title.length, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
     }
 
     private fun restorePreset() {
