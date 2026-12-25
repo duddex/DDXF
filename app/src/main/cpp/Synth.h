@@ -24,6 +24,9 @@ class Synth : public oboe::AudioStreamDataCallback, public oboe::AudioStreamErro
         float loadAverage;  // share of the callback's time budget
         float loadPeak;     // since the last call
         int xruns;
+        int voices;       // sounding, including released ones that still fade out
+        int voiceLimit;   // the patch's polyphony
+        int voicesPerKey; // more than one in unison
         int sampleRate;
         int burst;
         int bufferSize;
@@ -70,6 +73,7 @@ class Synth : public oboe::AudioStreamDataCallback, public oboe::AudioStreamErro
     bool send(const Event &event);
     void freeRetired();
     void handle(const Event &event);
+    void countVoices();
     void handleMidi(int status, int data1, int data2);
 
     SynthEngine engine;
@@ -91,9 +95,11 @@ class Synth : public oboe::AudioStreamDataCallback, public oboe::AudioStreamErro
 
     // audio thread only
     SoundControls controls;
+    int unisonVoices{1};
     bool highQuality{false};
     double beats{0.0};
     bool firstBlock{true};
 
     std::atomic<float> loadAverage{0.f}, loadPeak{0.f};
+    std::atomic<int> voices{0}, voiceLimit{0}, voicesPerKey{1};
 };

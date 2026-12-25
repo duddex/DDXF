@@ -30,6 +30,7 @@ struct Patch
 
     std::vector<std::pair<const Handler *, float>> values;
     std::array<float, SliderCount> sliders{};
+    int unisonVoices{1}; // the engine keeps this to itself
     VoiceMatrix matrix;
 
     void applyTo(SynthEngine &engine) const;

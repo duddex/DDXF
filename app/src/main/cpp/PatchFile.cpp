@@ -111,6 +111,12 @@ std::unique_ptr<Patch> decodePatch(const void *data, size_t size)
 
         patch->values.emplace_back(&handler->second, value);
 
+        if (handler->first == SynthParam::ID::UnisonVoices)
+        {
+            // as in SynthEngine::processUnisonVoices
+            patch->unisonVoices = std::min(1 + static_cast<int>(value * MAX_VOICES), MAX_VOICES);
+        }
+
         for (int slider = 0; slider < Patch::SliderCount; ++slider)
         {
             if (handler->first == Patch::sliderID(slider))

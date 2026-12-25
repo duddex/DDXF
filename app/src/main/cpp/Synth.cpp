@@ -243,6 +243,7 @@ void Synth::handle(const Event &event)
     case Event::LoadPatch:
         event.patch->applyTo(engine);
         controls.patchLoaded(engine, *event.patch);
+        unisonVoices = event.patch->unisonVoices;
         engine.processHQMode(highQuality ? 1.f : 0.f);
         retired.push(event.patch);
         break;
@@ -304,6 +305,18 @@ void Synth::handleMidi(int status, int data1, int data2)
     }
 }
 
+void Synth::countVoices()
+{
+    auto &board = *engine.getMotherboard();
+    const int limit = board.getTotalVoiceCount();
+    voices.store(static_cast<int>(std::count_if(board.voices, board.voices + limit,
+                                                [](auto &voice) { return voice.isSounding(); })),
+                 std::memory_order_relaxed);
+    voiceLimit.store(limit, std::memory_order_relaxed);
+    voicesPerKey.store(board.unison ? std::min(unisonVoices, limit) : 1,
+                       std::memory_order_relaxed);
+}
+
 oboe::DataCallbackResult Synth::onAudioReady(oboe::AudioStream *source, void *data, int32_t frames)
 {
     const auto begin = std::chrono::steady_clock::now();
@@ -349,6 +362,7 @@ oboe::DataCallbackResult Synth::onAudioReady(oboe::AudioStream *source, void *da
         done += n;
     }
 
+    countVoices();
     tuner->tune();
 
     const std::chrono::duration<double> spent = std::chrono::steady_clock::now() - begin;
@@ -370,6 +384,9 @@ Synth::Stats Synth::stats()
     s.latencyMs = -1.0;
     s.loadAverage = loadAverage.load();
     s.loadPeak = loadPeak.exchange(0.f);
+    s.voices = voices.load();
+    s.voiceLimit = voiceLimit.load();
+    s.voicesPerKey = voicesPerKey.load();
 
     if (stream)
     {

@@ -66,11 +66,17 @@ NATIVE(jstring, status)(JNIEnv *env, jobject)
         std::snprintf(latency, sizeof(latency), "%.0f ms", s.latencyMs);
     }
 
+    char perKey[32] = "";
+    if (s.voicesPerKey > 1)
+    {
+        std::snprintf(perKey, sizeof(perKey), " (%d per key)", s.voicesPerKey);
+    }
+
     char text[256];
     std::snprintf(text, sizeof(text),
-                  "CPU %.0f%% (peak %.0f%%)   output latency %s   dropouts %d\n"
+                  "Voices %d of %d%s   CPU %.0f%% (peak %.0f%%)   output latency %s   dropouts %d\n"
                   "%d Hz, burst %d, buffer %d, %s, %s, %s",
-                  s.loadAverage * 100.f, s.loadPeak * 100.f, latency, s.xruns, s.sampleRate,
+                  s.voices, s.voiceLimit, perKey, s.loadAverage * 100.f, s.loadPeak * 100.f, latency, s.xruns, s.sampleRate,
                   s.burst, s.bufferSize, s.aaudio ? "AAudio" : "OpenSL ES",
                   s.exclusive ? "exclusive" : "shared", s.lowLatency ? "low latency" : "normal");
     return env->NewStringUTF(text);
