@@ -4,12 +4,14 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <optional>
 
 #include <oboe/Oboe.h>
 #include <sched.h>
 
 #include "PatchFile.h"
 #include "Ring.h"
+#include "SoundControls.h"
 
 // The OB-Xf engine playing into an Oboe stream. Every public method may be called from any
 // thread but the audio one; the engine itself is only touched by the audio thread while
@@ -35,7 +37,10 @@ class Synth : public oboe::AudioStreamDataCallback, public oboe::AudioStreamErro
     void stop();
 
     void midi(int status, int data1, int data2);
-    bool loadPatch(const void *data, size_t size);
+    // gives the patch's slider values, or nothing if it can't be loaded
+    std::optional<std::array<float, Patch::SliderCount>> loadPatch(const void *data, size_t size);
+    void setSlider(int slider, float value);
+    void setWheelToFilter(bool on);
     void setHighQuality(bool on);
     void panic();
     Stats stats();
@@ -51,10 +56,13 @@ class Synth : public oboe::AudioStreamDataCallback, public oboe::AudioStreamErro
             Midi,
             LoadPatch,
             HighQuality,
+            Slider,
+            WheelToFilter,
             Panic
         } type;
         uint8_t status, data1, data2;
         Patch *patch;
+        float value{0.f};
     };
 
     bool openStream();
@@ -82,6 +90,7 @@ class Synth : public oboe::AudioStreamDataCallback, public oboe::AudioStreamErro
     bool threadReady{false};
 
     // audio thread only
+    SoundControls controls;
     bool highQuality{false};
     double beats{0.0};
     bool firstBlock{true};

@@ -50,6 +50,15 @@ std::unique_ptr<juce::XmlElement> readXml(const char *data, size_t size)
 }
 } // namespace
 
+const std::string &Patch::sliderID(int slider)
+{
+    using namespace SynthParam::ID;
+    static const std::string *const ids[]{&FilterCutoff, &FilterResonance, &AmpEnvAttack,
+                                          &AmpEnvRelease};
+    static_assert(std::size(ids) == SliderCount);
+    return *ids[slider];
+}
+
 std::unique_ptr<Patch> decodePatch(const void *data, size_t size)
 {
     std::unique_ptr<juce::XmlElement> xml;
@@ -101,6 +110,14 @@ std::unique_ptr<Patch> decodePatch(const void *data, size_t size)
         }
 
         patch->values.emplace_back(&handler->second, value);
+
+        for (int slider = 0; slider < Patch::SliderCount; ++slider)
+        {
+            if (handler->first == Patch::sliderID(slider))
+            {
+                patch->sliders[slider] = value;
+            }
+        }
     }
 
     patch->matrix.fromElement(xml ? xml->getChildByName("VoiceMatrix") : nullptr);

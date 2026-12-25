@@ -10,7 +10,8 @@ sound engine (oscillators, filters, envelopes, LFOs and up to 32 voices) and its
 presets, both unmodified, and puts them into a native Android app: Kotlin UI, C++ through the
 NDK, low-latency audio through [Oboe](https://github.com/google/oboe).
 
-It's an early version: you can play the presets, but not edit them yet.
+It's an early version: you can play the presets and shape them with four sliders (cutoff,
+resonance, attack, release), but not edit or save them yet.
 
 DDXF is an independent project, not made or endorsed by the Surge Synth Team or Oberheim.
 
@@ -19,6 +20,9 @@ DDXF is an independent project, not made or endorsed by the Surge Synth Team or 
 USB MIDI devices play as soon as they are connected. Devices offered by other apps have to be
 switched on under **MIDI** first. The app listens on all channels to notes, pitch bend, mod wheel
 (CC 1), sustain (CC 64), all sound off and all notes off (CC 120 and 123).
+
+The mod wheel adds vibrato or, after tapping **Mod: Vibrato**, opens the filter from where the
+cutoff slider is.
 
 Program change picks a preset from the category on screen, or from another one after a bank
 select (CC 0 or CC 32):
@@ -58,7 +62,7 @@ build at another OB-Xf checkout.
 
 ## Not done yet
 
-Parameter editing, saving patches, Bluetooth MIDI pairing, MPE, MIDI learn, MTS-ESP tuning. Tempo is fixed at 120 BPM.
+Editing the other parameters, saving patches, Bluetooth MIDI pairing, MPE, MIDI learn, MTS-ESP tuning. Tempo is fixed at 120 BPM.
 
 ## Licence
 

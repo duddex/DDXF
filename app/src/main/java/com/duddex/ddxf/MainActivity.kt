@@ -27,6 +27,7 @@ class MainActivity : Activity() {
     private lateinit var categories: List<Category>
     private lateinit var categoryPicker: Spinner
     private lateinit var presetPicker: Spinner
+    private lateinit var sliders: List<SoundSlider>
     private lateinit var keyboard: KeyboardView
     private lateinit var status: TextView
     private lateinit var midi: MidiInput
@@ -53,6 +54,10 @@ class MainActivity : Activity() {
         status = TextView(this)
         categoryPicker = Spinner(this)
         presetPicker = Spinner(this)
+        sliders = listOf("Cutoff", "Resonance", "Attack", "Release")
+            .mapIndexed { index, name -> SoundSlider(this, index, name) }
+        // the synth outlives this activity
+        NativeSynth.setHighQuality(false)
 
         categories = assets.list(PATCHES).orEmpty().sorted().map { name ->
             Category(name, assets.list("$PATCHES/$name").orEmpty()
@@ -86,6 +91,7 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(controls)
+            addView(soundRow())
             addView(status)
             addView(keyboard, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             fitsSystemWindows = true
@@ -109,6 +115,25 @@ class MainActivity : Activity() {
         super.onStop()
     }
 
+    private fun soundRow() = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        sliders.forEach { addView(it, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)) }
+
+        var toFilter = settings.getBoolean("wheelToFilter", false)
+        val wheel = Button(context)
+        fun update() {
+            wheel.text = if (toFilter) "Mod: Filter" else "Mod: Vibrato"
+            NativeSynth.setWheelToFilter(toFilter)
+        }
+        wheel.setOnClickListener {
+            toFilter = !toFilter
+            settings.edit().putBoolean("wheelToFilter", toFilter).apply()
+            update()
+        }
+        update()
+        addView(wheel)
+    }
+
     private fun select(newCategory: Int, newPreset: Int) {
         if (newCategory != category) {
             category = newCategory
@@ -121,7 +146,9 @@ class MainActivity : Activity() {
         val categoryName = categories[newCategory].name
         val presetName = categories[newCategory].presets[newPreset]
         val file = assets.open("$PATCHES/$categoryName/$presetName$EXTENSION").use { it.readBytes() }
-        if (!NativeSynth.loadPatch(file)) toast("Can't load $presetName")
+        val values = NativeSynth.loadPatch(file)
+        if (values == null) toast("Can't load $presetName")
+        else sliders.forEachIndexed { index, slider -> slider.show(values[index]) }
         if (Log.isLoggable("DDXF", Log.DEBUG)) Log.d("DDXF", "Preset $categoryName/$presetName")
         settings.edit().putString("category", categoryName).putString("preset", presetName).apply()
     }

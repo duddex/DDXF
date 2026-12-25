@@ -192,17 +192,38 @@ void Synth::midi(int status, int data1, int data2)
           static_cast<uint8_t>(data2 & 127), nullptr});
 }
 
-bool Synth::loadPatch(const void *data, size_t size)
+std::optional<std::array<float, Patch::SliderCount>> Synth::loadPatch(const void *data, size_t size)
 {
     auto patch = decodePatch(data, size);
 
-    if (!patch || !send({Event::LoadPatch, 0, 0, 0, patch.get()}))
+    if (!patch)
     {
-        return false;
+        return {};
+    }
+
+    const auto sliders = patch->sliders;
+
+    if (!send({Event::LoadPatch, 0, 0, 0, patch.get()}))
+    {
+        return {};
     }
 
     patch.release(); // the audio thread sends it back through retired
-    return true;
+    return sliders;
+}
+
+void Synth::setSlider(int slider, float value)
+{
+    if (slider >= 0 && slider < Patch::SliderCount)
+    {
+        send({Event::Slider, 0, static_cast<uint8_t>(slider), 0, nullptr,
+              std::clamp(value, 0.f, 1.f)});
+    }
+}
+
+void Synth::setWheelToFilter(bool on)
+{
+    send({Event::WheelToFilter, 0, static_cast<uint8_t>(on), 0, nullptr});
 }
 
 void Synth::setHighQuality(bool on)
@@ -221,12 +242,19 @@ void Synth::handle(const Event &event)
         break;
     case Event::LoadPatch:
         event.patch->applyTo(engine);
+        controls.patchLoaded(engine, *event.patch);
         engine.processHQMode(highQuality ? 1.f : 0.f);
         retired.push(event.patch);
         break;
     case Event::HighQuality:
         highQuality = event.data1 != 0;
         engine.processHQMode(highQuality ? 1.f : 0.f);
+        break;
+    case Event::Slider:
+        controls.setSlider(engine, event.data1, event.value);
+        break;
+    case Event::WheelToFilter:
+        controls.setWheelToFilter(engine, event.data1 != 0);
         break;
     case Event::Panic:
         engine.sustainOff();
@@ -255,7 +283,7 @@ void Synth::handleMidi(int status, int data1, int data2)
         switch (data1)
         {
         case 1:
-            engine.processModWheel(data2 / 127.f);
+            controls.setWheel(engine, data2 / 127.f);
             break;
         case 64:
             data2 >= 64 ? engine.sustainOn() : engine.sustainOff();

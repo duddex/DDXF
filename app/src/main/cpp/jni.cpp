@@ -27,11 +27,34 @@ NATIVE(void, midi)(JNIEnv *, jobject, jint status, jint data1, jint data2)
     synth().midi(status, data1, data2);
 }
 
-NATIVE(jboolean, loadPatch)(JNIEnv *env, jobject, jbyteArray file)
+NATIVE(void, setSlider)(JNIEnv *, jobject, jint slider, jfloat value)
+{
+    synth().setSlider(slider, value);
+}
+
+NATIVE(void, setWheelToFilter)(JNIEnv *, jobject, jboolean on) { synth().setWheelToFilter(on); }
+
+NATIVE(jfloat, sliderMax)(JNIEnv *, jobject, jint slider) { return sliderMax.at(slider); }
+
+NATIVE(jstring, sliderText)(JNIEnv *env, jobject, jint slider, jfloat value)
+{
+    return env->NewStringUTF(sliderText(slider, value).c_str());
+}
+
+NATIVE(jfloatArray, loadPatch)(JNIEnv *env, jobject, jbyteArray file)
 {
     std::vector<jbyte> bytes(static_cast<size_t>(env->GetArrayLength(file)));
     env->GetByteArrayRegion(file, 0, static_cast<jsize>(bytes.size()), bytes.data());
-    return synth().loadPatch(bytes.data(), bytes.size());
+    const auto sliders = synth().loadPatch(bytes.data(), bytes.size());
+
+    if (!sliders)
+    {
+        return nullptr;
+    }
+
+    const auto result = env->NewFloatArray(static_cast<jsize>(sliders->size()));
+    env->SetFloatArrayRegion(result, 0, static_cast<jsize>(sliders->size()), sliders->data());
+    return result;
 }
 
 NATIVE(jstring, status)(JNIEnv *env, jobject)
