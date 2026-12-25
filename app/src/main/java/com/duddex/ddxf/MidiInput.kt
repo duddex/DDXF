@@ -1,5 +1,6 @@
 package com.duddex.ddxf
 
+import android.bluetooth.BluetoothDevice
 import android.content.Context
 import android.content.SharedPreferences
 import android.media.midi.MidiDevice
@@ -10,8 +11,9 @@ import android.os.Handler
 import android.os.Looper
 
 /**
- * Plays the synth from MIDI devices. Hardware connects by itself; devices that other apps
- * offer only on request, since opening one starts that app. Call it from the main thread.
+ * Plays the synth from MIDI devices. USB hardware connects by itself; devices that other apps
+ * offer only on request, since opening one starts that app. Bluetooth devices have to be
+ * connected once and then connect whenever they are in range. Call it from the main thread.
  */
 class MidiInput(
     context: Context,
@@ -25,6 +27,13 @@ class MidiInput(
     private val mainThread = Handler(Looper.getMainLooper())
     private val open = mutableMapOf<Int, MidiDevice>()
     private var running = false
+
+    val bluetooth = BluetoothSearch(context)
+    // addresses of Bluetooth devices on their way to being opened
+    private val opening = mutableSetOf<String>()
+    private var remembered: Set<String>
+        get() = settings.getStringSet("bluetooth", null).orEmpty()
+        set(value) = settings.edit().putStringSet("bluetooth", value).apply()
 
     // the latest message packed into an int, 0 for none
     @Volatile
@@ -51,17 +60,58 @@ class MidiInput(
         running = true
         midi.registerDeviceCallback(callback, mainThread)
         sources.forEach { connect(it.info) }
+        awaitBluetooth()
     }
 
     fun stop() {
         running = false
+        bluetooth.stop()
         manager?.unregisterDeviceCallback(callback)
         open.keys.toList().forEach(::disconnect)
     }
 
     fun setEnabled(info: MidiDeviceInfo, enabled: Boolean) {
-        settings.edit().putBoolean(settingFor(info), enabled).apply()
+        val address = addressOf(info)
+        if (address == null) settings.edit().putBoolean(settingFor(info), enabled).apply()
+        else remembered = if (enabled) remembered + address else remembered - address
         if (enabled) connect(info) else disconnect(info.id)
+        awaitBluetooth()
+    }
+
+    /** Connects a device that [bluetooth] found, now and whenever it is in range again. */
+    fun connectBluetooth(device: BluetoothDevice, onFailure: () -> Unit) {
+        remembered += device.address
+        openBluetooth(device, onFailure)
+        awaitBluetooth()
+    }
+
+    /** Waits for the remembered Bluetooth devices that aren't connected. */
+    fun awaitBluetooth() {
+        if (!running) return
+        val missing = remembered - open.values.mapNotNull { addressOf(it.info) }.toSet() - opening
+        if (missing.isEmpty()) bluetooth.stop()
+        else bluetooth.waitFor(missing) { device, _ ->
+            openBluetooth(device) {}
+            awaitBluetooth()
+        }
+    }
+
+    private fun openBluetooth(device: BluetoothDevice, onFailure: () -> Unit) {
+        val address = device.address
+        if (manager == null || !opening.add(address)) return
+        // Android doesn't always say when it fails
+        val giveUp = Runnable {
+            opening.remove(address)
+            onFailure()
+            awaitBluetooth()
+        }
+        mainThread.postDelayed(giveUp, BLUETOOTH_TIMEOUT)
+        manager.openBluetoothDevice(device, { opened ->
+            mainThread.removeCallbacks(giveUp)
+            if (opened != null) use(opened)
+            if (opening.remove(address) && opened == null) onFailure()
+            awaitBluetooth()
+        }, mainThread)
     }
 
     fun latestMessage(): String? {
@@ -92,21 +142,29 @@ class MidiInput(
     private fun settingFor(info: MidiDeviceInfo) = "midi:${nameOf(info)}"
 
     private fun isEnabled(info: MidiDeviceInfo) =
-        settings.getBoolean(settingFor(info), info.type != MidiDeviceInfo.TYPE_VIRTUAL)
+        addressOf(info)?.let { it in remembered }
+            ?: settings.getBoolean(settingFor(info), info.type != MidiDeviceInfo.TYPE_VIRTUAL)
+
+    @Suppress("DEPRECATION") // the replacement needs API 33
+    private fun addressOf(info: MidiDeviceInfo): String? =
+        info.properties.getParcelable<BluetoothDevice>(MidiDeviceInfo.PROPERTY_BLUETOOTH_DEVICE)
+            ?.address
 
     private fun connect(info: MidiDeviceInfo) {
         if (info.outputPortCount == 0 || info.id in open || !isEnabled(info)) return
-        manager?.openDevice(info, { device ->
-            if (device == null) return@openDevice
-            if (!running || info.id in open || !isEnabled(info)) {
-                device.close()
-                return@openDevice
-            }
-            open[info.id] = device
-            for (port in 0 until info.outputPortCount) {
-                device.openOutputPort(port)?.connect(Receiver())
-            }
-        }, mainThread)
+        manager?.openDevice(info, { device -> if (device != null) use(device) }, mainThread)
+    }
+
+    private fun use(device: MidiDevice) {
+        val info = device.info
+        if (!running || info.id in open || !isEnabled(info)) {
+            device.close()
+            return
+        }
+        open[info.id] = device
+        for (port in 0 until info.outputPortCount) {
+            device.openOutputPort(port)?.connect(Receiver())
+        }
     }
 
     private fun disconnect(id: Int) {
@@ -114,6 +172,7 @@ class MidiInput(
         device.close()
         // its note-offs won't come any more
         NativeSynth.midi(0xB0, 123, 0)
+        awaitBluetooth()
     }
 
     private inner class Receiver : MidiReceiver() {
@@ -137,5 +196,9 @@ class MidiInput(
                 else -> NativeSynth.midi(status, data1, data2)
             }
         }
+    }
+
+    private companion object {
+        const val BLUETOOTH_TIMEOUT = 20_000L
     }
 }

@@ -18,7 +18,11 @@ DDXF is an independent project, not made or endorsed by the Surge Synth Team or 
 ## MIDI
 
 USB MIDI devices play as soon as they are connected. Devices offered by other apps have to be
-switched on under **MIDI** first. The app listens on all channels to notes, pitch bend, mod wheel
+switched on under **MIDI** first. **MIDI > Bluetooth** finds Bluetooth LE MIDI devices; once
+connected, they connect again whenever the app is open and they are in range, until switched
+off under **MIDI**.
+
+The app listens on all channels to notes, pitch bend, mod wheel
 (CC 1), sustain (CC 64), all sound off and all notes off (CC 120 and 123).
 
 The mod wheel adds vibrato or, after tapping **Mod: Vibrato**, opens the filter from where the
@@ -62,7 +66,7 @@ build at another OB-Xf checkout.
 
 ## Not done yet
 
-Editing the other parameters, saving patches, Bluetooth MIDI pairing, MPE, MIDI learn, MTS-ESP tuning. Tempo is fixed at 120 BPM.
+Editing the other parameters, saving patches, MPE, MIDI learn, MTS-ESP tuning. Tempo is fixed at 120 BPM.
 
 ## Licence
 

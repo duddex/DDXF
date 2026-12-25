@@ -2,6 +2,7 @@ package com.duddex.ddxf
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.bluetooth.BluetoothDevice
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.util.Log
@@ -182,8 +183,9 @@ class MainActivity : Activity() {
     private fun chooseMidiDevices() {
         val sources = midi.sources
         val dialog = AlertDialog.Builder(this).setTitle("Play from").setPositiveButton("Done", null)
+        if (midi.bluetooth.isSupported) dialog.setNeutralButton("Bluetooth") { _, _ -> findBluetoothDevices() }
         if (sources.isEmpty()) {
-            dialog.setMessage("No MIDI devices found. Connect one by USB and it will play right away.")
+            dialog.setMessage("No MIDI devices found. Connect one by USB and it will play right away, or search for a Bluetooth device.")
         } else {
             dialog.setMultiChoiceItems(
                 sources.map { it.name }.toTypedArray(),
@@ -191,6 +193,43 @@ class MainActivity : Activity() {
             ) { _, index, on -> midi.setEnabled(sources[index].info, on) }
         }
         dialog.show()
+    }
+
+    private fun findBluetoothDevices() {
+        val bluetooth = midi.bluetooth
+        if (!bluetooth.isAllowed) {
+            requestPermissions(BluetoothSearch.PERMISSIONS, BLUETOOTH_REQUEST)
+            return
+        }
+        if (!bluetooth.isReady) {
+            toast("Turn on Bluetooth first")
+            return
+        }
+
+        val found = mutableListOf<BluetoothDevice>()
+        val names = ArrayAdapter<String>(this, android.R.layout.simple_list_item_1)
+        AlertDialog.Builder(this).setTitle("Searching for Bluetooth MIDI…")
+            .setAdapter(names) { _, index ->
+                val name = names.getItem(index)
+                toast("Connecting to $name")
+                midi.connectBluetooth(found[index]) { toast("Can't connect to $name") }
+            }
+            .setNegativeButton("Cancel", null)
+            .setOnDismissListener { midi.awaitBluetooth() }
+            .show()
+        bluetooth.findAll { device, name ->
+            if (device !in found) {
+                found += device
+                names.add(name)
+            }
+        }
+    }
+
+    override fun onRequestPermissionsResult(request: Int, permissions: Array<String>, results: IntArray) {
+        super.onRequestPermissionsResult(request, permissions, results)
+        if (request != BLUETOOTH_REQUEST) return
+        if (midi.bluetooth.isAllowed) findBluetoothDevices()
+        else toast("DDXF can't search for Bluetooth devices without this permission")
     }
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
@@ -216,6 +255,7 @@ class MainActivity : Activity() {
     }
 
     private companion object {
+        const val BLUETOOTH_REQUEST = 1
         const val PATCHES = "Patches"
         const val EXTENSION = ".fxp"
     }
