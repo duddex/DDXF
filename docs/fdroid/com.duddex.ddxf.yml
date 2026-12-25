@@ -1,0 +1,34 @@
+Categories:
+  - Multimedia
+License: GPL-3.0-or-later
+AuthorName: duddex
+SourceCode: https://github.com/duddex/DDXF
+IssueTracker: https://github.com/duddex/DDXF/issues
+Changelog: https://github.com/duddex/DDXF/releases
+
+AutoName: DDXF
+
+RepoType: git
+Repo: https://github.com/duddex/DDXF.git
+Binaries: https://github.com/duddex/DDXF/releases/download/v%v/DDXF-%v.apk
+
+Builds:
+  - versionName: 1.0.1
+    versionCode: 3
+    commit: v1.0.1
+    subdir: app
+    gradle:
+      - yes
+    prebuild:
+      - git -C .. submodule update --init
+      - git -C ../external/OB-Xf submodule update --init --depth 1 libs/simde
+        libs/fmt libs/sst/sst-basic-blocks libs/sst/sst-cpputils
+    ndk: 28.2.13676358
+
+AllowedAPKSigningKeys:
+  d8ac7fb8ff4c48df1dd76b4b26fd3a0b3c14c138ae558635660c3409b9a19db8
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.0.1
+CurrentVersionCode: 3

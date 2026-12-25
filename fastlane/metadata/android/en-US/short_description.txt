@@ -1,0 +1,1 @@
+Polyphonic virtual analog synthesizer with 620 presets and MIDI

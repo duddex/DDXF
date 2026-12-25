@@ -1,4 +1,5 @@
-* text=auto
-gradlew text eol=lf
+# the same line endings everywhere, as the licences are part of the app
+* text=auto eol=lf
 *.bat text eol=crlf
 *.jar binary
+*.png binary

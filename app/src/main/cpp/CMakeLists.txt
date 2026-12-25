@@ -5,6 +5,10 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# The same source has to give the same library on every computer, so that F-Droid can check the
+# published APK: no compiler name here, no build ID below.
+add_compile_options(-fno-ident)
+
 if(NOT EXISTS ${OBXF_DIR}/libs/simde/simde/x86/sse4.2.h)
     message(FATAL_ERROR "OB-Xf or its submodules are missing at '${OBXF_DIR}', see Building in README.md")
 endif()
@@ -49,4 +53,4 @@ find_package(oboe REQUIRED CONFIG)
 add_library(ddxf SHARED Synth.cpp jni.cpp)
 target_compile_options(ddxf PRIVATE -Wall -Wextra)
 target_link_libraries(ddxf PRIVATE engine oboe::oboe android log)
-target_link_options(ddxf PRIVATE -Wl,--no-undefined -Wl,--gc-sections -Wl,--exclude-libs,ALL)
+target_link_options(ddxf PRIVATE -Wl,--build-id=none -Wl,--no-undefined -Wl,--gc-sections -Wl,--exclude-libs,ALL)

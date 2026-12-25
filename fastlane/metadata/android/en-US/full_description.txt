@@ -1,0 +1,14 @@
+DDXF is a polyphonic virtual analog synthesizer with the warm, brassy sound of the Oberheim synths of the early 1980s. Play it on the screen or with a MIDI keyboard.
+
+* 620 presets, up to 32 voices, stereo
+* Knobs for the filter and for the filter and amp envelopes
+* MIDI over USB, Bluetooth and from other apps, with velocity, pitch bend, mod wheel, sustain and CC 74 to cutoff
+* Low-latency audio, and an HQ mode
+* Layouts for phones and tablets
+* No ads, no tracking, no internet access
+
+The sound engine and the presets come from OB-Xf, the free desktop synthesizer plugin by the Surge Synth Team, which continues Vadim Filatov's OB-Xd.
+
+You can't save your own sounds yet.
+
+DDXF is an independent project, not made or endorsed by the Surge Synth Team or Oberheim.

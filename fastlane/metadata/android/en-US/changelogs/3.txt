@@ -1,0 +1,1 @@
+First version for F-Droid. The app is the same as 1.0; it can now be rebuilt from source with an identical result.
