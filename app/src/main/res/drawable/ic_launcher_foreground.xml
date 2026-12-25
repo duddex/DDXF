@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M31,34 C52,34 56,74 77,74"
+        android:strokeWidth="8"
+        android:strokeColor="#80CBC4"
+        android:strokeLineCap="round" />
+    <!-- a gap where the waves cross -->
+    <path
+        android:pathData="M31,74 C52,74 56,34 77,34"
+        android:strokeWidth="14"
+        android:strokeColor="@color/ic_launcher_background"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M31,74 C52,74 56,34 77,34"
+        android:strokeWidth="8"
+        android:strokeColor="#FFB74D"
+        android:strokeLineCap="round" />
+</vector>

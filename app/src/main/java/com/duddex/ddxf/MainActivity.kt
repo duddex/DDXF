@@ -86,6 +86,7 @@ class MainActivity : Activity() {
                 keyboard.releaseAll()
                 NativeSynth.panic()
             })
+            addView(button("Info") { AboutDialog(context).show() })
         }
 
         val root = LinearLayout(this).apply {
@@ -193,6 +194,9 @@ class MainActivity : Activity() {
 
     private fun button(label: String, action: () -> Unit) = Button(this).apply {
         text = label
+        // leaves more room for the preset names
+        minWidth = 0
+        minimumWidth = 0
         setOnClickListener { action() }
     }
 
