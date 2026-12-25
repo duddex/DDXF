@@ -1,8 +1,18 @@
 # OB-Xf for Android
 
-The [OB-Xf](https://github.com/surge-synthesizer/OB-Xf) engine in a native Android app:
-Kotlin UI, C++ through the NDK, audio through [Oboe](https://github.com/google/oboe).
-The screen is a test bench (patches, keyboard, CPU load, latency), not the final UI.
+A polyphonic virtual analog synthesizer for Android phones and tablets, with the warm, brassy
+sound of the Oberheim synths of the early 1980s and more than 600 presets.
+
+The sound comes from [OB-Xf](https://github.com/surge-synthesizer/OB-Xf), a free, open-source
+synthesizer plugin for Windows, macOS and Linux by the Surge Synth Team. OB-Xf continues
+OB-Xd, Vadim Filatov's (2DaT) emulation of the Oberheim OB-X family. This project takes its
+sound engine (oscillators, filters, envelopes, LFOs and up to 32 voices) and its factory
+presets, both unmodified, and puts them into a native Android app: Kotlin UI, C++ through the
+NDK, low-latency audio through [Oboe](https://github.com/google/oboe).
+
+It's an early version: you can play the presets, but not edit them yet.
+
+This is an independent project, not made or endorsed by the Surge Synth Team or Oberheim.
 
 ## Getting the source
 
