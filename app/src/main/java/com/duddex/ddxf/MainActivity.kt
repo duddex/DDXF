@@ -171,7 +171,8 @@ class MainActivity : Activity() {
         val filterEnvelope = knobCard(knobs.subList(3, 7))
         val ampEnvelope = knobCard(knobs.subList(7, 11))
 
-        if (resources.configuration.screenHeightDp >= 600) {
+        // not the height, which is wrong when the app starts while the phone is held upright
+        if (resources.configuration.smallestScreenWidthDp >= 600) {
             val envelopes = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 addView(filterEnvelope, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
