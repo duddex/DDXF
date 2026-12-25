@@ -1,11 +1,5 @@
 # DDXF
 
-![DDXF on a phone: preset name, filter knobs and the keyboard](docs/screenshot.png)
-
-On a tablet, all knobs are on one screen:
-
-![DDXF on a tablet: filter, filter envelope and amp envelope knobs above the keyboard](docs/screenshot-tablet.png)
-
 A polyphonic virtual analog synthesizer for Android phones and tablets, with the warm, brassy
 sound of the Oberheim synths of the early 1980s and more than 600 presets.
 
@@ -15,6 +9,12 @@ OB-Xd, Vadim Filatov's (2DaT) emulation of the Oberheim OB-X family. This projec
 sound engine (oscillators, filters, envelopes, LFOs and up to 32 voices) and its factory
 presets, both unmodified, and puts them into a native Android app: Kotlin UI, C++ through the
 NDK, low-latency audio through [Oboe](https://github.com/google/oboe).
+
+![DDXF on a phone: preset name, filter knobs and the keyboard](docs/screenshot.png)
+
+On a tablet, all knobs are on one screen:
+
+![DDXF on a tablet: filter, filter envelope and amp envelope knobs above the keyboard](docs/screenshot-tablet.png)
 
 It's an early version: you can play the presets and shape the filter and both
 envelopes with knobs, but not edit the rest or save your changes yet.
