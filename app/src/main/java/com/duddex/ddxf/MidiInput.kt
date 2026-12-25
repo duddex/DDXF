@@ -9,6 +9,7 @@ import android.media.midi.MidiManager
 import android.media.midi.MidiReceiver
 import android.os.Handler
 import android.os.Looper
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Plays the synth from MIDI devices. USB hardware connects by itself; devices that other apps
@@ -22,7 +23,9 @@ class MidiInput(
     private val onProgramChange: (bank: Int, program: Int) -> Unit,
     /** On the main thread, for showing the notes; the synth already has them. */
     private val onNote: (note: Int, on: Boolean) -> Unit,
-    private val onAllNotesOff: () -> Unit
+    private val onAllNotesOff: () -> Unit,
+    /** On the main thread, for showing the cutoff that CC 74 has set. */
+    private val onCutoff: (value: Float) -> Unit
 ) {
     class Source(val info: MidiDeviceInfo, val name: String, val enabled: Boolean)
 
@@ -46,6 +49,13 @@ class MidiInput(
     @Volatile
     var messageCount = 0
         private set
+
+    /** Whether CC 74 turns the cutoff knob. */
+    @Volatile
+    var cc74ToCutoff = false
+    private val cutoffMax = NativeSynth.sliderMax(CUTOFF)
+    // the latest one not shown yet, or -1; it can change faster than the screen
+    private val newCutoff = AtomicInteger(-1)
 
     private val callback = object : MidiManager.DeviceCallback() {
         override fun onDeviceAdded(info: MidiDeviceInfo) = connect(info)
@@ -203,9 +213,20 @@ class MidiInput(
                 }
                 status and 0xF0 == 0xB0 && data1 == 0 -> bankHigh = data2
                 status and 0xF0 == 0xB0 && data1 == 32 -> bankLow = data2
+                status and 0xF0 == 0xB0 && data1 == 74 -> if (cc74ToCutoff) setCutoff(data2)
                 else -> {
                     NativeSynth.midi(status, data1, data2)
                     showNote(status, data1, data2)
+                }
+            }
+        }
+
+        private fun setCutoff(data: Int) {
+            NativeSynth.setSlider(CUTOFF, data / 127f * cutoffMax)
+            if (newCutoff.getAndSet(data) < 0) {
+                mainThread.post {
+                    val latest = newCutoff.getAndSet(-1)
+                    if (cc74ToCutoff) onCutoff(latest / 127f * cutoffMax)
                 }
             }
         }
@@ -220,6 +241,7 @@ class MidiInput(
     }
 
     private companion object {
+        const val CUTOFF = 0 // in Patch::Slider
         const val BLUETOOTH_TIMEOUT = 20_000L
     }
 }

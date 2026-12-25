@@ -34,6 +34,9 @@ The app listens on all channels to notes, pitch bend, mod wheel
 The mod wheel adds vibrato or, with **Mod wheel** set to **Filter**, opens the filter from where
 the cutoff knob is.
 
+With **CC 74** switched to **Cutoff**, CC 74 turns the cutoff knob. That is the slide on MPE
+keyboards and a filter knob on many others.
+
 Program change picks a preset from the category on screen, or from another one after a bank
 select (CC 0 or CC 32):
 

@@ -70,7 +70,9 @@ class MainActivity : Activity() {
         }.filter { it.presets.isNotEmpty() }
 
         keyboard = KeyboardView(this)
-        midi = MidiInput(this, settings, ::onProgramChange, keyboard::showMidiNote, keyboard::clearMidiNotes)
+        midi = MidiInput(this, settings, ::onProgramChange, keyboard::showMidiNote, keyboard::clearMidiNotes) {
+            knobs[0].follow(it)
+        }
         status = label("", 11f).apply {
             gravity = Gravity.START
             visibility = if (settings.getBoolean("performance", false)) View.VISIBLE else View.GONE
@@ -242,20 +244,33 @@ class MainActivity : Activity() {
         choose(settings.getBoolean("wheelToFilter", false))
         addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
 
-        lateinit var quality: Chip
-        quality = Chip(context, "HQ") {
-            quality.isLit = !quality.isLit
-            settings.edit().putBoolean("highQuality", quality.isLit).apply()
-            NativeSynth.setHighQuality(quality.isLit)
-        }
-        quality.contentDescription = "High quality"
-        quality.isLit = settings.getBoolean("highQuality", false)
-        addChip(quality)
+        addView(label("CC 74"))
+        midi.cc74ToCutoff = settings.getBoolean("cc74ToCutoff", false)
+        addChip(switch("Cutoff", "CC 74 to cutoff", "cc74ToCutoff") { on ->
+            midi.cc74ToCutoff = on
+            if (!on) knobs[0].stopFollowing()
+        })
+        addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+
+        addChip(switch("HQ", "High quality", "highQuality", NativeSynth::setHighQuality))
         addChip(Chip(context, "Panic") {
             keyboard.releaseAll()
             keyboard.clearMidiNotes()
             NativeSynth.panic()
         })
+    }
+
+    /** A chip that is lit while its setting is on. */
+    private fun switch(name: String, description: String, setting: String, onChange: (Boolean) -> Unit): Chip {
+        lateinit var chip: Chip
+        chip = Chip(this, name) {
+            chip.isLit = !chip.isLit
+            settings.edit().putBoolean(setting, chip.isLit).apply()
+            onChange(chip.isLit)
+        }
+        chip.contentDescription = description
+        chip.isLit = settings.getBoolean(setting, false)
+        return chip
     }
 
     private fun LinearLayout.addChip(chip: Chip) =

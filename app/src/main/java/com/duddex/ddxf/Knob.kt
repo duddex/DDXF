@@ -26,6 +26,7 @@ class Knob(context: Context, private val slider: Int, private val name: String, 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var value = 0f
     private var presetValue = 0f
+    private var ownValue = 0f // without what a controller did
     private var valueText = ""
     private var lastX = 0f
     private var lastY = 0f
@@ -44,10 +45,18 @@ class Knob(context: Context, private val slider: Int, private val name: String, 
     /** Shows a preset's value without sending it back, even one beyond the end of the scale. */
     fun show(newValue: Float) {
         presetValue = newValue
+        ownValue = newValue
         display(newValue)
     }
 
+    /** Shows what a controller has set. */
+    fun follow(newValue: Float) = display(newValue)
+
+    /** Goes back to where it was before a controller moved it. */
+    fun stopFollowing() = turnTo(ownValue)
+
     private fun turnTo(newValue: Float) {
+        ownValue = newValue
         NativeSynth.setSlider(slider, newValue)
         display(newValue)
     }
