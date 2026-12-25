@@ -4,59 +4,60 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.bluetooth.BluetoothDevice
 import android.content.SharedPreferences
+import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
+import android.text.TextUtils
 import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowManager
-import android.widget.AdapterView
 import android.widget.ArrayAdapter
-import android.widget.Button
-import android.widget.CheckBox
 import android.widget.LinearLayout
-import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 
-/** Pick a preset, play it by touch or MIDI, watch the load and latency. */
+/** Pick a preset, shape it with the knobs, play it by touch or MIDI. */
 class MainActivity : Activity() {
-    private class Category(val name: String, val presets: List<String>)
-
     private lateinit var settings: SharedPreferences
     private lateinit var categories: List<Category>
-    private lateinit var categoryPicker: Spinner
-    private lateinit var presetPicker: Spinner
-    private lateinit var sliders: List<SoundSlider>
+    private lateinit var categoryName: TextView
+    private lateinit var presetName: TextView
+    private lateinit var knobs: List<Knob>
     private lateinit var keyboard: KeyboardView
+    private lateinit var midiButton: Chip
     private lateinit var status: TextView
     private lateinit var midi: MidiInput
 
     private var category = -1
     private var preset = -1
+    private var seenMessages = 0
 
-    private val refreshStatus = object : Runnable {
+    private val refresh = object : Runnable {
         override fun run() {
-            val text = NativeSynth.status() + "\n" + midiStatus()
-            status.text = text
-            // adb shell setprop log.tag.DDXF DEBUG
-            if (Log.isLoggable("DDXF", Log.DEBUG)) Log.d("DDXF", text.replace('\n', ' '))
-            status.postDelayed(this, 250)
+            showMidiActivity()
+            val debug = Log.isLoggable("DDXF", Log.DEBUG) // adb shell setprop log.tag.DDXF DEBUG
+            if (debug || status.visibility == View.VISIBLE) {
+                val text = NativeSynth.status().replace("\n", "   ") + "\n" + midiStatus()
+                status.text = text
+                if (debug) Log.d("DDXF", text.replace('\n', ' '))
+            }
+            status.postDelayed(this, 200)
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
         settings = getPreferences(MODE_PRIVATE)
-        midi = MidiInput(this, settings, ::onProgramChange)
-        keyboard = KeyboardView(this)
-        status = TextView(this)
-        categoryPicker = Spinner(this)
-        presetPicker = Spinner(this)
-        sliders = listOf("Cutoff", "Resonance", "Attack", "Release")
-            .mapIndexed { index, name -> SoundSlider(this, index, name) }
         NativeSynth.setHighQuality(settings.getBoolean("highQuality", false))
 
         categories = assets.list(PATCHES).orEmpty().sorted().map { name ->
@@ -64,55 +65,55 @@ class MainActivity : Activity() {
                 .filter { it.endsWith(EXTENSION) }.map { it.removeSuffix(EXTENSION) }.sorted())
         }.filter { it.presets.isNotEmpty() }
 
-        categoryPicker.adapter = adapterOf(categories.map { it.name })
-        restorePreset()
-
-        // these also report selections made in code, by which time nothing is left to change
-        categoryPicker.onSelect { if (it != category) select(it, 0) }
-        presetPicker.onSelect { if (it != preset) select(category, it) }
+        keyboard = KeyboardView(this)
+        midi = MidiInput(this, settings, ::onProgramChange, keyboard::showMidiNote, keyboard::clearMidiNotes)
+        status = label("", 11f).apply {
+            gravity = Gravity.START
+            visibility = if (settings.getBoolean("performance", false)) View.VISIBLE else View.GONE
+        }
+        knobs = listOf(
+            Knob(this, 0, "Cutoff", Style.AMBER), Knob(this, 1, "Resonance", Style.AMBER),
+            Knob(this, 2, "Attack", Style.TEAL), Knob(this, 3, "Release", Style.TEAL)
+        )
 
         val controls = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            addView(categoryPicker, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            addView(presetPicker, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1.4f))
-            addView(CheckBox(context).apply {
-                text = "HQ"
-                isChecked = settings.getBoolean("highQuality", false)
-                setOnCheckedChangeListener { _, on ->
-                    settings.edit().putBoolean("highQuality", on).apply()
-                    NativeSynth.setHighQuality(on)
-                }
-            })
-            addView(button("MIDI") { chooseMidiDevices() })
-            addView(button("Oct −") { keyboard.octave-- })
-            addView(button("Oct +") { keyboard.octave++ })
-            addView(button("Panic") {
-                keyboard.releaseAll()
-                NativeSynth.panic()
-            })
-            addView(button("Info") { AboutDialog(context).show() })
+            orientation = LinearLayout.VERTICAL
+            addView(header(), LinearLayout.LayoutParams(MATCH_PARENT, dp(44)))
+            addView(status, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(4) })
+            addView(knobRow(), LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { topMargin = dp(6) })
+            addView(strip(), LinearLayout.LayoutParams(MATCH_PARENT, dp(36)).apply { topMargin = dp(6) })
         }
-
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(controls)
-            addView(soundRow())
-            addView(status)
+            setBackgroundColor(Style.BACKGROUND)
+            addView(controls, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1.7f))
             addView(keyboard, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            fitsSystemWindows = true
+        }
+        // the controls keep clear of the camera, the keyboard uses the full width
+        root.setOnApplyWindowInsetsListener { _, insets ->
+            val cutout = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) insets.displayCutout else null
+            val side = maxOf(dp(12), cutout?.safeInsetLeft ?: 0, cutout?.safeInsetRight ?: 0)
+            controls.setPadding(side, dp(8), side, dp(8))
+            insets
         }
         setContentView(root)
+        restorePreset()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) window.hideSystemBars()
     }
 
     override fun onStart() {
         super.onStart()
         if (!NativeSynth.start()) toast("Can't open the audio output")
         midi.start()
-        status.post(refreshStatus)
+        status.post(refresh)
     }
 
     override fun onStop() {
-        status.removeCallbacks(refreshStatus)
+        status.removeCallbacks(refresh)
         keyboard.releaseAll()
         midi.stop()
         NativeSynth.panic()
@@ -120,42 +121,131 @@ class MainActivity : Activity() {
         super.onStop()
     }
 
-    private fun soundRow() = LinearLayout(this).apply {
+    private fun header() = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
-        sliders.forEach { addView(it, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)) }
+        categoryName = label("", 14f)
+        presetName = label("", 18f, Style.TEXT).apply {
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            isSingleLine = true
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        val name = LinearLayout(context).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(12), 0, dp(12), 0)
+            background = card(radius = 10f)
+            contentDescription = "Choose a preset"
+            addView(categoryName)
+            addView(presetName, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(12) })
+            setOnClickListener { PresetBrowser(context, categories, category, preset, ::select).show() }
+        }
+        midiButton = Chip(context, "MIDI") { chooseMidiDevices() }
 
-        var toFilter = settings.getBoolean("wheelToFilter", false)
-        val wheel = Button(context)
-        fun update() {
-            wheel.text = if (toFilter) "Mod: Filter" else "Mod: Vibrato"
-            NativeSynth.setWheelToFilter(toFilter)
+        val title = label("DDXF", 18f, Style.TEAL).apply {
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            letterSpacing = 0.2f
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
         }
-        wheel.setOnClickListener {
-            toFilter = !toFilter
+        addView(title, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
+        addChip(Chip(context, "◀") { step(-1) }.apply { contentDescription = "Previous preset"; textSize = 17f })
+        addView(name, LinearLayout.LayoutParams(0, MATCH_PARENT, 2.4f).apply { marginStart = dp(8) })
+        addChip(Chip(context, "▶") { step(1) }.apply { contentDescription = "Next preset"; textSize = 17f })
+        val right = LinearLayout(context).apply {
+            gravity = Gravity.END
+            addChip(midiButton)
+            addChip(Chip(context, "⋮") { showMenu() }.apply { contentDescription = "More"; textSize = 20f })
+        }
+        addView(right, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
+    }
+
+    private fun knobRow() = LinearLayout(this).apply {
+        addView(knobCard(knobs.subList(0, 2)), LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
+        addView(knobCard(knobs.subList(2, 4)),
+            LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { marginStart = dp(10) })
+    }
+
+    private fun knobCard(contents: List<Knob>) = LinearLayout(this).apply {
+        background = card()
+        setPadding(dp(12), dp(6), dp(12), dp(6))
+        contents.forEach { addView(it, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f)) }
+    }
+
+    /** What is about playing, right above the keys. */
+    private fun strip() = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        addView(label("Octave"))
+        addChip(Chip(context, "−") { keyboard.octave-- }.apply { contentDescription = "Octave down"; textSize = 18f })
+        addChip(Chip(context, "+") { keyboard.octave++ }.apply { contentDescription = "Octave up"; textSize = 18f })
+        addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+
+        addView(label("Mod wheel"))
+        val choices = mutableListOf<Chip>()
+        fun choose(toFilter: Boolean) {
             settings.edit().putBoolean("wheelToFilter", toFilter).apply()
-            update()
+            NativeSynth.setWheelToFilter(toFilter)
+            choices.forEachIndexed { index, chip -> chip.isLit = (index == 1) == toFilter }
         }
-        update()
-        addView(wheel)
+        choices += Chip(context, "Vibrato") { choose(false) }
+        choices += Chip(context, "Filter") { choose(true) }
+        choices.forEach { addChip(it) }
+        choose(settings.getBoolean("wheelToFilter", false))
+        addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+
+        lateinit var quality: Chip
+        quality = Chip(context, "HQ") {
+            quality.isLit = !quality.isLit
+            settings.edit().putBoolean("highQuality", quality.isLit).apply()
+            NativeSynth.setHighQuality(quality.isLit)
+        }
+        quality.contentDescription = "High quality"
+        quality.isLit = settings.getBoolean("highQuality", false)
+        addChip(quality)
+        addChip(Chip(context, "Panic") {
+            keyboard.releaseAll()
+            keyboard.clearMidiNotes()
+            NativeSynth.panic()
+        })
+    }
+
+    private fun LinearLayout.addChip(chip: Chip) =
+        addView(chip, LinearLayout.LayoutParams(WRAP_CONTENT, MATCH_PARENT).apply { marginStart = dp(8) })
+
+    private fun showMenu() {
+        val shown = status.visibility == View.VISIBLE
+        val items = arrayOf(
+            if (shown) "Hide performance info" else "Show performance info", "About and licenses"
+        )
+        AlertDialog.Builder(this).setItems(items) { _, index ->
+            if (index == 0) {
+                status.visibility = if (shown) View.GONE else View.VISIBLE
+                settings.edit().putBoolean("performance", !shown).apply()
+            } else {
+                AboutDialog(this).show()
+            }
+        }.showFullScreen()
+    }
+
+    /** The next or previous preset, carrying on in the neighbouring category. */
+    private fun step(by: Int) {
+        val target = preset + by
+        if (target in categories[category].presets.indices) return select(category, target)
+        val neighbour = Math.floorMod(category + by, categories.size)
+        select(neighbour, if (by > 0) 0 else categories[neighbour].presets.lastIndex)
     }
 
     private fun select(newCategory: Int, newPreset: Int) {
-        if (newCategory != category) {
-            category = newCategory
-            categoryPicker.setSelection(newCategory)
-            presetPicker.adapter = adapterOf(categories[newCategory].presets)
-        }
+        category = newCategory
         preset = newPreset
-        presetPicker.setSelection(newPreset)
+        val group = categories[newCategory].name
+        val name = categories[newCategory].presets[newPreset]
+        categoryName.text = group
+        presetName.text = name
 
-        val categoryName = categories[newCategory].name
-        val presetName = categories[newCategory].presets[newPreset]
-        val file = assets.open("$PATCHES/$categoryName/$presetName$EXTENSION").use { it.readBytes() }
+        val file = assets.open("$PATCHES/$group/$name$EXTENSION").use { it.readBytes() }
         val values = NativeSynth.loadPatch(file)
-        if (values == null) toast("Can't load $presetName")
-        else sliders.forEachIndexed { index, slider -> slider.show(values[index]) }
-        if (Log.isLoggable("DDXF", Log.DEBUG)) Log.d("DDXF", "Preset $categoryName/$presetName")
-        settings.edit().putString("category", categoryName).putString("preset", presetName).apply()
+        if (values == null) toast("Can't load $name")
+        else knobs.forEachIndexed { index, knob -> knob.show(values[index]) }
+        if (Log.isLoggable("DDXF", Log.DEBUG)) Log.d("DDXF", "Preset $group/$name")
+        settings.edit().putString("category", group).putString("preset", name).apply()
     }
 
     private fun restorePreset() {
@@ -171,6 +261,14 @@ class MainActivity : Activity() {
         val target = if (bank == 0) category else bank - 1
         val presets = categories.getOrNull(target)?.presets ?: return
         if (program in presets.indices) select(target, program)
+    }
+
+    /** The MIDI button is coloured while a device is connected and lights up when it sends. */
+    private fun showMidiActivity() {
+        val messages = midi.messageCount
+        midiButton.isLit = messages != seenMessages
+        seenMessages = messages
+        if (!midiButton.isLit && midi.connectedNames.isNotEmpty()) midiButton.setTextColor(Style.TEAL)
     }
 
     private fun midiStatus(): String {
@@ -192,7 +290,7 @@ class MainActivity : Activity() {
                 sources.map { it.enabled }.toBooleanArray()
             ) { _, index, on -> midi.setEnabled(sources[index].info, on) }
         }
-        dialog.show()
+        dialog.showFullScreen()
     }
 
     private fun findBluetoothDevices() {
@@ -216,7 +314,7 @@ class MainActivity : Activity() {
             }
             .setNegativeButton("Cancel", null)
             .setOnDismissListener { midi.awaitBluetooth() }
-            .show()
+            .showFullScreen()
         bluetooth.findAll { device, name ->
             if (device !in found) {
                 found += device
@@ -233,26 +331,6 @@ class MainActivity : Activity() {
     }
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
-
-    private fun button(label: String, action: () -> Unit) = Button(this).apply {
-        text = label
-        // leaves more room for the preset names
-        minWidth = 0
-        minimumWidth = 0
-        setOnClickListener { action() }
-    }
-
-    private fun adapterOf(items: List<String>) =
-        ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, items)
-
-    private fun Spinner.onSelect(action: (Int) -> Unit) {
-        onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) =
-                action(position)
-
-            override fun onNothingSelected(parent: AdapterView<*>) = Unit
-        }
-    }
 
     private companion object {
         const val BLUETOOTH_REQUEST = 1

@@ -19,7 +19,10 @@ class MidiInput(
     context: Context,
     private val settings: SharedPreferences,
     /** On the main thread. Bank is 0 until the device sends a bank select. */
-    private val onProgramChange: (bank: Int, program: Int) -> Unit
+    private val onProgramChange: (bank: Int, program: Int) -> Unit,
+    /** On the main thread, for showing the notes; the synth already has them. */
+    private val onNote: (note: Int, on: Boolean) -> Unit,
+    private val onAllNotesOff: () -> Unit
 ) {
     class Source(val info: MidiDeviceInfo, val name: String, val enabled: Boolean)
 
@@ -38,6 +41,11 @@ class MidiInput(
     // the latest message packed into an int, 0 for none
     @Volatile
     private var latest = 0
+
+    /** Changes whenever something arrives; which number it is doesn't matter. */
+    @Volatile
+    var messageCount = 0
+        private set
 
     private val callback = object : MidiManager.DeviceCallback() {
         override fun onDeviceAdded(info: MidiDeviceInfo) = connect(info)
@@ -172,6 +180,7 @@ class MidiInput(
         device.close()
         // its note-offs won't come any more
         NativeSynth.midi(0xB0, 123, 0)
+        onAllNotesOff()
         awaitBluetooth()
     }
 
@@ -184,6 +193,7 @@ class MidiInput(
             parser.parse(data, offset, count)
 
         private fun handle(status: Int, data1: Int, data2: Int) {
+            messageCount++
             latest = status shl 16 or (data1 shl 8) or data2
             when {
                 status and 0xF0 == 0xC0 -> {
@@ -193,7 +203,18 @@ class MidiInput(
                 }
                 status and 0xF0 == 0xB0 && data1 == 0 -> bankHigh = data2
                 status and 0xF0 == 0xB0 && data1 == 32 -> bankLow = data2
-                else -> NativeSynth.midi(status, data1, data2)
+                else -> {
+                    NativeSynth.midi(status, data1, data2)
+                    showNote(status, data1, data2)
+                }
+            }
+        }
+
+        private fun showNote(status: Int, data1: Int, data2: Int) {
+            when (status and 0xF0) {
+                0x80 -> mainThread.post { onNote(data1, false) }
+                0x90 -> mainThread.post { onNote(data1, data2 > 0) }
+                0xB0 -> if (data1 == 120 || data1 == 123) mainThread.post { onAllNotesOff() }
             }
         }
     }

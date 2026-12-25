@@ -35,7 +35,7 @@ class AboutDialog(private val context: Context) {
             setOnItemClickListener { _, _, position, _ -> showLicense(parts[position - 1]) }
         }
         AlertDialog.Builder(context).setTitle("DDXF $version").setView(list)
-            .setPositiveButton("Close", null).show()
+            .setPositiveButton("Close", null).showFullScreen()
     }
 
     private fun showLicense(part: Part) {
@@ -43,7 +43,7 @@ class AboutDialog(private val context: Context) {
             .use { it.readBytes().decodeToString() }
         AlertDialog.Builder(context).setTitle(part.name)
             .setView(ScrollView(context).apply { addView(text(license)) })
-            .setPositiveButton("Close", null).show()
+            .setPositiveButton("Close", null).showFullScreen()
     }
 
     private fun text(content: String) = TextView(context).apply {

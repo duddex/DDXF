@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="AppTheme" parent="android:Theme.Material.NoActionBar" />
+    <!-- the same colours as in Style.kt -->
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#12191C</item>
+        <item name="android:colorAccent">#80CBC4</item>
+        <item name="android:alertDialogTheme">@style/DialogTheme</item>
+    </style>
+
+    <style name="DialogTheme" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#80CBC4</item>
+        <item name="android:colorBackgroundFloating">#1B2529</item>
+        <item name="android:windowBackground">@drawable/dialog_background</item>
+    </style>
 </resources>

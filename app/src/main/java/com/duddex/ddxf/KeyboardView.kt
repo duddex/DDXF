@@ -4,15 +4,19 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.util.TypedValue
+import android.graphics.Shader
 import android.view.MotionEvent
 import android.view.View
 
 /** Two octaves of piano keys. Lower on a key is louder, sliding plays the next key. */
 class KeyboardView(context: Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var whiteShade: Shader? = null
+    private var blackShade: Shader? = null
     private val heldByPointer = mutableMapOf<Int, Int>()
+    private val heldByMidi = mutableSetOf<Int>()
 
     var octave = 3
         set(value) {
@@ -71,6 +75,16 @@ class KeyboardView(context: Context) : View(context) {
         heldByPointer.keys.toList().forEach(::release)
     }
 
+    /** Lights up a key without playing it. */
+    fun showMidiNote(note: Int, on: Boolean) {
+        if (if (on) heldByMidi.add(note) else heldByMidi.remove(note)) invalidate()
+    }
+
+    fun clearMidiNotes() {
+        heldByMidi.clear()
+        invalidate()
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val index = event.actionIndex
@@ -90,21 +104,27 @@ class KeyboardView(context: Context) : View(context) {
         return true
     }
 
-    override fun onDraw(canvas: Canvas) {
-        val held = heldByPointer.values
-        val gap = resources.displayMetrics.density
-        paint.textAlign = Paint.Align.CENTER
-        paint.textSize = TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_SP, 14f, resources.displayMetrics
-        )
+    override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
+        whiteShade = LinearGradient(0f, 0f, 0f, height.toFloat(), WHITE_TOP, WHITE_BOTTOM, Shader.TileMode.CLAMP)
+        blackShade = LinearGradient(0f, 0f, 0f, blackHeight, BLACK_TOP, BLACK_BOTTOM, Shader.TileMode.CLAMP)
+    }
 
+    override fun onDraw(canvas: Canvas) {
+        val held = heldByMidi + heldByPointer.values
+        val gap = context.dp(1f)
+        val round = context.dp(5f)
+        paint.textAlign = Paint.Align.CENTER
+        paint.textSize = context.dp(11f)
+
+        // the rounded tops are above the edge of the view
         for (i in 0 until WHITE_KEYS) {
             val note = whiteNote(i)
-            paint.color = if (note in held) PRESSED else Color.WHITE
-            canvas.drawRect(i * whiteWidth + gap, 0f, (i + 1) * whiteWidth - gap, height.toFloat(), paint)
+            fill(if (note in held) PRESSED else null, whiteShade)
+            canvas.drawRoundRect(i * whiteWidth + gap, -round, (i + 1) * whiteWidth - gap, height - gap,
+                round, round, paint)
             if (note % 12 == 0) {
-                paint.color = Color.DKGRAY
-                canvas.drawText("C${note / 12 - 1}", (i + 0.5f) * whiteWidth, height - 12 * gap, paint)
+                fill(LETTER, null)
+                canvas.drawText("C${note / 12 - 1}", (i + 0.5f) * whiteWidth, height - context.dp(9f), paint)
             }
         }
 
@@ -112,9 +132,17 @@ class KeyboardView(context: Context) : View(context) {
             if (!hasBlackAfter(i)) continue
             val centre = (i + 1) * whiteWidth
             val half = whiteWidth * BLACK_HALF_WIDTH
-            paint.color = if (whiteNote(i) + 1 in held) PRESSED else Color.BLACK
-            canvas.drawRect(centre - half, 0f, centre + half, blackHeight, paint)
+            fill(Style.BACKGROUND, null)
+            canvas.drawRoundRect(centre - half - gap, -round, centre + half + gap, blackHeight + gap,
+                round, round, paint)
+            fill(if (whiteNote(i) + 1 in held) PRESSED else null, blackShade)
+            canvas.drawRoundRect(centre - half, -round, centre + half, blackHeight - gap, round, round, paint)
         }
+    }
+
+    private fun fill(color: Int?, shade: Shader?) {
+        paint.shader = if (color == null) shade else null
+        paint.color = color ?: Color.BLACK
     }
 
     private companion object {
@@ -122,6 +150,11 @@ class KeyboardView(context: Context) : View(context) {
         const val BLACK_HALF_WIDTH = 0.3f
         val WHITE_STEPS = intArrayOf(0, 2, 4, 5, 7, 9, 11)
         val BLACK_STEPS = intArrayOf(1, 3, 6, 8, 10)
-        val PRESSED = Color.rgb(255, 150, 40)
+        val PRESSED = Style.AMBER
+        val WHITE_TOP = Color.rgb(0xCF, 0xD6, 0xD8)
+        val WHITE_BOTTOM = Color.rgb(0xF6, 0xF8, 0xF8)
+        val BLACK_TOP = Color.rgb(0x0E, 0x13, 0x15)
+        val BLACK_BOTTOM = Color.rgb(0x33, 0x40, 0x45)
+        val LETTER = Color.rgb(0x6B, 0x7B, 0x81)
     }
 }
