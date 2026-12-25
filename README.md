@@ -1,4 +1,4 @@
-# OB-Xf for Android
+# DDXF
 
 A polyphonic virtual analog synthesizer for Android phones and tablets, with the warm, brassy
 sound of the Oberheim synths of the early 1980s and more than 600 presets.
@@ -12,7 +12,7 @@ NDK, low-latency audio through [Oboe](https://github.com/google/oboe).
 
 It's an early version: you can play the presets, but not edit them yet.
 
-This is an independent project, not made or endorsed by the Surge Synth Team or Oberheim.
+DDXF is an independent project, not made or endorsed by the Surge Synth Team or Oberheim.
 
 ## MIDI
 
@@ -54,7 +54,7 @@ build at another OB-Xf checkout.
 - The audio thread stays on the fastest cores. On a Galaxy A52 it otherwise ran on slow ones
   and dropped out in HQ mode.
 
-`adb shell setprop log.tag.OB-Xf DEBUG` logs the status line twice a second.
+`adb shell setprop log.tag.DDXF DEBUG` logs the status line twice a second.
 
 ## Not done yet
 

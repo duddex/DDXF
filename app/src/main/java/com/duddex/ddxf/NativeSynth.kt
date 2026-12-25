@@ -1,9 +1,9 @@
-package com.duddex.obxf
+package com.duddex.ddxf
 
 /** The OB-Xf engine and its Oboe stream. Safe to call from any thread. */
 object NativeSynth {
     init {
-        System.loadLibrary("obxf")
+        System.loadLibrary("ddxf")
     }
 
     external fun start(): Boolean

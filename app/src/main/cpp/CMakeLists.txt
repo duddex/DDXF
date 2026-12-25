@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22.1)
-project(obxf LANGUAGES C CXX)
+project(ddxf LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -47,7 +47,7 @@ target_compile_options(engine PUBLIC -O3 -ffunction-sections -fdata-sections -fv
 
 find_package(oboe REQUIRED CONFIG)
 
-add_library(obxf SHARED Synth.cpp jni.cpp)
-target_compile_options(obxf PRIVATE -Wall -Wextra)
-target_link_libraries(obxf PRIVATE engine oboe::oboe android log)
-target_link_options(obxf PRIVATE -Wl,--no-undefined -Wl,--gc-sections -Wl,--exclude-libs,ALL)
+add_library(ddxf SHARED Synth.cpp jni.cpp)
+target_compile_options(ddxf PRIVATE -Wall -Wextra)
+target_link_libraries(ddxf PRIVATE engine oboe::oboe android log)
+target_link_options(ddxf PRIVATE -Wl,--no-undefined -Wl,--gc-sections -Wl,--exclude-libs,ALL)

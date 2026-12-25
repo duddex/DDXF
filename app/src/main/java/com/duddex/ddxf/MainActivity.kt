@@ -1,4 +1,4 @@
-package com.duddex.obxf
+package com.duddex.ddxf
 
 import android.app.Activity
 import android.app.AlertDialog
@@ -38,8 +38,8 @@ class MainActivity : Activity() {
         override fun run() {
             val text = NativeSynth.status() + "\n" + midiStatus()
             status.text = text
-            // adb shell setprop log.tag.OB-Xf DEBUG
-            if (Log.isLoggable("OB-Xf", Log.DEBUG)) Log.d("OB-Xf", text.replace('\n', ' '))
+            // adb shell setprop log.tag.DDXF DEBUG
+            if (Log.isLoggable("DDXF", Log.DEBUG)) Log.d("DDXF", text.replace('\n', ' '))
             status.postDelayed(this, 250)
         }
     }
@@ -122,7 +122,7 @@ class MainActivity : Activity() {
         val presetName = categories[newCategory].presets[newPreset]
         val file = assets.open("$PATCHES/$categoryName/$presetName$EXTENSION").use { it.readBytes() }
         if (!NativeSynth.loadPatch(file)) toast("Can't load $presetName")
-        if (Log.isLoggable("OB-Xf", Log.DEBUG)) Log.d("OB-Xf", "Preset $categoryName/$presetName")
+        if (Log.isLoggable("DDXF", Log.DEBUG)) Log.d("DDXF", "Preset $categoryName/$presetName")
         settings.edit().putString("category", categoryName).putString("preset", presetName).apply()
     }
 

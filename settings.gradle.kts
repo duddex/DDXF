@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "OB-Xf-Android"
+rootProject.name = "DDXF"
 include(":app")

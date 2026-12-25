@@ -1,4 +1,4 @@
-package com.duddex.obxf
+package com.duddex.ddxf
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

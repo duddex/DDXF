@@ -1,4 +1,4 @@
-package com.duddex.obxf
+package com.duddex.ddxf
 
 /**
  * Splits a MIDI byte stream into channel messages, which may span or share packets.

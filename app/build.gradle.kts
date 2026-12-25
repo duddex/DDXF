@@ -5,13 +5,13 @@ plugins {
 val obxfDir = rootProject.file(providers.gradleProperty("obxf.dir").get()).canonicalFile
 
 android {
-    namespace = "com.duddex.obxf"
+    namespace = "com.duddex.ddxf"
     compileSdk = 37
     buildToolsVersion = "37.0.0"
     ndkVersion = "28.2.13676358"
 
     defaultConfig {
-        applicationId = "com.duddex.obxf"
+        applicationId = "com.duddex.ddxf"
         minSdk = 26 // first version with AAudio
         targetSdk = 36
         versionCode = 1

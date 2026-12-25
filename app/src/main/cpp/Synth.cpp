@@ -9,8 +9,8 @@
 #include <sched.h>
 #include <unistd.h>
 
-#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "OB-Xf", __VA_ARGS__)
-#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "OB-Xf", __VA_ARGS__)
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "DDXF", __VA_ARGS__)
+#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "DDXF", __VA_ARGS__)
 
 namespace
 {
