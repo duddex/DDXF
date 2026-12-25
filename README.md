@@ -1,5 +1,7 @@
 # DDXF
 
+![DDXF on a phone: preset name, four knobs and the keyboard with one key lit](docs/screenshot.png)
+
 A polyphonic virtual analog synthesizer for Android phones and tablets, with the warm, brassy
 sound of the Oberheim synths of the early 1980s and more than 600 presets.
 
