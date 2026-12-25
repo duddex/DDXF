@@ -23,9 +23,14 @@ class SoundControls
     bool wheelToFilter{false};
 };
 
-// Where the sliders end: 20 kHz, 100 %, 10 s and 20 s. The engine goes on to 33 kHz and 60 s,
-// which a few presets use; they keep their values until the slider is moved.
-inline constexpr std::array<float, Patch::SliderCount> sliderMax{0.9257f, 1.f, 0.7374f, 0.8388f};
+// Where the sliders end: 20 kHz for the cutoff, 10 s for the attacks, 20 s for the decays and
+// releases. The engine goes on to 33 kHz and 60 s, which a few presets use; they keep their
+// values until the slider is moved.
+inline constexpr std::array<float, Patch::SliderCount> sliderMax{
+    0.9257f, 1.f, 1.f,             // cutoff, resonance, envelope amount
+    0.7374f, 0.8388f, 1.f, 0.8388f, // filter envelope
+    0.7374f, 0.8388f, 1.f, 0.8388f  // amplifier envelope
+};
 
 // a slider's value the way the desktop version shows it, such as "1.2 s"
 std::string sliderText(int slider, float value);

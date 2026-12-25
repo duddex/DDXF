@@ -71,16 +71,18 @@ class MainActivity : Activity() {
             gravity = Gravity.START
             visibility = if (settings.getBoolean("performance", false)) View.VISIBLE else View.GONE
         }
+        // in the order of Patch::Slider
         knobs = listOf(
-            Knob(this, 0, "Cutoff", Style.AMBER), Knob(this, 1, "Resonance", Style.AMBER),
-            Knob(this, 2, "Attack", Style.TEAL), Knob(this, 3, "Release", Style.TEAL)
-        )
+            "Cutoff", "Resonance", "Env amount",
+            "Filter attack", "Filter decay", "Filter sustain", "Filter release",
+            "Amp attack", "Amp decay", "Amp sustain", "Amp release"
+        ).mapIndexed { index, name -> Knob(this, index, name, if (index < 7) Style.AMBER else Style.TEAL) }
 
         val controls = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(header(), LinearLayout.LayoutParams(MATCH_PARENT, dp(44)))
             addView(status, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(4) })
-            addView(knobRow(), LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { topMargin = dp(6) })
+            addView(knobArea(), LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { topMargin = dp(6) })
             addView(strip(), LinearLayout.LayoutParams(MATCH_PARENT, dp(36)).apply { topMargin = dp(6) })
         }
         val root = LinearLayout(this).apply {
@@ -157,10 +159,46 @@ class MainActivity : Activity() {
         addView(right, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
     }
 
-    private fun knobRow() = LinearLayout(this).apply {
-        addView(knobCard(knobs.subList(0, 2)), LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
-        addView(knobCard(knobs.subList(2, 4)),
-            LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { marginStart = dp(10) })
+    /** All knobs at once where there is room, otherwise one page for the filter and one for the amp. */
+    private fun knobArea(): View {
+        val filter = knobCard(knobs.subList(0, 3))
+        val filterEnvelope = knobCard(knobs.subList(3, 7))
+        val ampEnvelope = knobCard(knobs.subList(7, 11))
+
+        if (resources.configuration.screenHeightDp >= 600) {
+            val envelopes = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(filterEnvelope, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+                addView(ampEnvelope, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { topMargin = dp(8) })
+            }
+            return LinearLayout(this).apply {
+                addView(filter, LinearLayout.LayoutParams(0, MATCH_PARENT, 3f))
+                addView(envelopes, LinearLayout.LayoutParams(0, MATCH_PARENT, 4f).apply { marginStart = dp(8) })
+            }
+        }
+
+        val filterPage = listOf(filter, filterEnvelope)
+        val pages = mutableListOf<Chip>()
+        fun choose(amp: Boolean) {
+            filterPage.forEach { it.visibility = if (amp) View.GONE else View.VISIBLE }
+            ampEnvelope.visibility = if (amp) View.VISIBLE else View.GONE
+            pages.forEachIndexed { index, chip -> chip.isLit = (index == 1) == amp }
+        }
+        pages += Chip(this, "Filter") { choose(false) }
+        pages += Chip(this, "Amp") { choose(true) }
+        choose(false)
+
+        val tabs = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(pages[0], LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            addView(pages[1], LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { topMargin = dp(8) })
+        }
+        return LinearLayout(this).apply {
+            addView(tabs, LinearLayout.LayoutParams(dp(64), MATCH_PARENT))
+            addView(filter, LinearLayout.LayoutParams(0, MATCH_PARENT, 3f).apply { marginStart = dp(8) })
+            addView(filterEnvelope, LinearLayout.LayoutParams(0, MATCH_PARENT, 4f).apply { marginStart = dp(8) })
+            addView(ampEnvelope, LinearLayout.LayoutParams(0, MATCH_PARENT, 7f).apply { marginStart = dp(8) })
+        }
     }
 
     private fun knobCard(contents: List<Knob>) = LinearLayout(this).apply {

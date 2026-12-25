@@ -13,7 +13,7 @@ object NativeSynth {
     /** Takes the contents of an OB-Xf .fxp file, gives its slider values or null if it's no good. */
     external fun loadPatch(file: ByteArray): FloatArray?
 
-    /** Sliders are cutoff, resonance, attack and release; values go from 0 to [sliderMax]. */
+    /** Sliders are numbered as in Patch::Slider; values go from 0 to [sliderMax]. */
     external fun setSlider(slider: Int, value: Float)
     external fun sliderMax(slider: Int): Float
     external fun sliderText(slider: Int, value: Float): String

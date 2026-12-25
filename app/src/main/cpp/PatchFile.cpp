@@ -53,8 +53,10 @@ std::unique_ptr<juce::XmlElement> readXml(const char *data, size_t size)
 const std::string &Patch::sliderID(int slider)
 {
     using namespace SynthParam::ID;
-    static const std::string *const ids[]{&FilterCutoff, &FilterResonance, &AmpEnvAttack,
-                                          &AmpEnvRelease};
+    static const std::string *const ids[]{
+        &FilterCutoff,     &FilterResonance,  &FilterEnvAmount, &FilterEnvAttack,
+        &FilterEnvDecay,   &FilterEnvSustain, &FilterEnvRelease, &AmpEnvAttack,
+        &AmpEnvDecay,      &AmpEnvSustain,    &AmpEnvRelease};
     static_assert(std::size(ids) == SliderCount);
     return *ids[slider];
 }

@@ -19,10 +19,31 @@ void SoundControls::setSlider(SynthEngine &engine, int slider, float value)
     case Patch::Resonance:
         engine.processFilterResonance(value);
         break;
-    case Patch::Attack:
+    case Patch::EnvAmount:
+        engine.processFilterEnvAmount(value);
+        break;
+    case Patch::FilterAttack:
+        engine.processFilterEnvAttack(value);
+        break;
+    case Patch::FilterDecay:
+        engine.processFilterEnvDecay(value);
+        break;
+    case Patch::FilterSustain:
+        engine.processFilterEnvSustain(value);
+        break;
+    case Patch::FilterRelease:
+        engine.processFilterEnvRelease(value);
+        break;
+    case Patch::AmpAttack:
         engine.processAmpEnvAttack(value);
         break;
-    case Patch::Release:
+    case Patch::AmpDecay:
+        engine.processAmpEnvDecay(value);
+        break;
+    case Patch::AmpSustain:
+        engine.processAmpEnvSustain(value);
+        break;
+    case Patch::AmpRelease:
         engine.processAmpEnvRelease(value);
         break;
     }

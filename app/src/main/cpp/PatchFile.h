@@ -22,8 +22,15 @@ struct Patch
     {
         Cutoff,
         Resonance,
-        Attack,
-        Release,
+        EnvAmount,
+        FilterAttack,
+        FilterDecay,
+        FilterSustain,
+        FilterRelease,
+        AmpAttack,
+        AmpDecay,
+        AmpSustain,
+        AmpRelease,
         SliderCount
     };
     static const std::string &sliderID(int slider);
