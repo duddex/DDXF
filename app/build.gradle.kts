@@ -47,8 +47,8 @@ android {
 
     sourceSets["main"].assets.directories += "$obxfDir/assets/installer/Surge Synth Team/OB-Xf"
 
-    // the desktop themes are 35 MB and unused here
-    androidResources { ignoreAssetsPattern = "!<dir>Themes" }
+    // the desktop themes are 35 MB and unused here; the preset is the only one that names no licence
+    androidResources { ignoreAssetsPattern = "!<dir>Themes:!Singing Noise.fxp" }
 
     signingConfigs {
         if (signingFile.exists()) {

@@ -22,7 +22,6 @@ class AboutDialog(private val context: Context) {
         Part("LLVM libc++", "Apache 2.0 with LLVM exceptions", "LLVM"),
         Part("SIMDe", "MIT", "simde"),
         Part("{fmt}", "MIT", "fmt"),
-        Part("MTS-ESP client", "ODDSound's own license", "MTS-ESP"),
     )
 
     fun show() {

@@ -51,11 +51,11 @@ select (CC 0 or CC 32):
 ## Getting the source
 
 OB-Xf is a submodule in `external/OB-Xf`, unmodified. It has submodules of its own, and the
-app needs only these five of them (so not JUCE):
+app needs only these four of them (so not JUCE or MTS-ESP):
 
     git submodule update --init
     cd external/OB-Xf
-    git submodule update --init --depth 1 libs/simde libs/fmt libs/MTS-ESP libs/sst/sst-basic-blocks libs/sst/sst-cpputils
+    git submodule update --init --depth 1 libs/simde libs/fmt libs/sst/sst-basic-blocks libs/sst/sst-cpputils
 
 ## Building
 
@@ -82,10 +82,10 @@ build at another OB-Xf checkout.
 
 ## Not done yet
 
-Editing the other parameters, saving patches, MPE, MIDI learn, MTS-ESP tuning. Tempo is fixed at 120 BPM.
+Editing the other parameters, saving patches, MPE, MIDI learn, other tunings. Tempo is fixed at 120 BPM.
 
 ## Licence
 
 GPL-3.0-or-later, like OB-Xf, whose engine this is built on. Also included: Oboe (Apache 2.0),
-simde and fmt (MIT), the MTS-ESP client (ODDSound's permissive licence). The factory patches
+simde and fmt (MIT). The factory patches
 are marked CC0 by their authors.
