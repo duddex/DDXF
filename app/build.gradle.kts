@@ -1,8 +1,13 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
 }
 
 val obxfDir = rootProject.file(providers.gradleProperty("obxf.dir").get()).canonicalFile
+
+// storeFile, storePassword, keyAlias and keyPassword; without it, releases get the debug key
+val signingFile = File(System.getProperty("user.home"), ".android/ddxf-release.properties")
 
 android {
     namespace = "com.duddex.ddxf"
@@ -14,8 +19,8 @@ android {
         applicationId = "com.duddex.ddxf"
         minSdk = 26 // first version with AAudio
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "1.0"
 
         ndk { abiFilters += "arm64-v8a" }
 
@@ -45,10 +50,22 @@ android {
     // the desktop themes are 35 MB and unused here
     androidResources { ignoreAssetsPattern = "!<dir>Themes" }
 
+    signingConfigs {
+        if (signingFile.exists()) {
+            create("release") {
+                val signing = Properties().apply { signingFile.inputStream().use { load(it) } }
+                storeFile = file(signing.getProperty("storeFile"))
+                storePassword = signing.getProperty("storePassword")
+                keyAlias = signing.getProperty("keyAlias")
+                keyPassword = signing.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 

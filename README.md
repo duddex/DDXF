@@ -16,10 +16,16 @@ On a tablet, all knobs are on one screen:
 
 ![DDXF on a tablet: filter, filter envelope and amp envelope knobs above the keyboard](docs/screenshot-tablet.png)
 
-It's an early version: you can play the presets and shape the filter and both
-envelopes with knobs, but not edit the rest or save your changes yet.
+You can play the presets and shape the filter and both envelopes with knobs, but not edit the
+rest or save your changes yet.
 
 DDXF is an independent project, not made or endorsed by the Surge Synth Team or Oberheim.
+
+## Installing
+
+Download the APK from the [latest release](https://github.com/duddex/DDXF/releases/latest) and
+open it on the device. Android asks once to allow installing apps from your browser or file
+manager. Needs Android 8 or newer and a 64-bit ARM processor.
 
 ## MIDI
 
@@ -57,7 +63,8 @@ Needs Android SDK 37, NDK 28.2.13676358, CMake 3.22.1 and JDK 17.
 
     gradlew installRelease
 
-Release builds are signed with the debug key. `obxf.dir` in `gradle.properties` can point the
+Release builds are signed with the key described in `~/.android/ddxf-release.properties`, or with
+the debug key without that file. `obxf.dir` in `gradle.properties` can point the
 build at another OB-Xf checkout.
 
 ## How it fits together
