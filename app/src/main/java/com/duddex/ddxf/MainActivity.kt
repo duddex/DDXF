@@ -56,8 +56,7 @@ class MainActivity : Activity() {
         presetPicker = Spinner(this)
         sliders = listOf("Cutoff", "Resonance", "Attack", "Release")
             .mapIndexed { index, name -> SoundSlider(this, index, name) }
-        // the synth outlives this activity
-        NativeSynth.setHighQuality(false)
+        NativeSynth.setHighQuality(settings.getBoolean("highQuality", false))
 
         categories = assets.list(PATCHES).orEmpty().sorted().map { name ->
             Category(name, assets.list("$PATCHES/$name").orEmpty()
@@ -77,7 +76,11 @@ class MainActivity : Activity() {
             addView(presetPicker, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1.4f))
             addView(CheckBox(context).apply {
                 text = "HQ"
-                setOnCheckedChangeListener { _, on -> NativeSynth.setHighQuality(on) }
+                isChecked = settings.getBoolean("highQuality", false)
+                setOnCheckedChangeListener { _, on ->
+                    settings.edit().putBoolean("highQuality", on).apply()
+                    NativeSynth.setHighQuality(on)
+                }
             })
             addView(button("MIDI") { chooseMidiDevices() })
             addView(button("Oct −") { keyboard.octave-- })
